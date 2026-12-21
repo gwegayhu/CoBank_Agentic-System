@@ -1,0 +1,1727 @@
+import 'dotenv/config';
+import crypto from 'crypto';
+import express, { type Request, type Response, type NextFunction } from 'express';
+import path from 'path';
+import fs from 'fs';
+import { z } from 'zod';
+import { createServer as createViteServer } from 'vite';
+import type { AuthUser, UserRole } from './src/types/banking.ts';
+import { appendAudit, generateExecutionId, loadDb, retrieveRelevantDocs, saveDb, verifyAuditChain } from './server/store.ts';
+import { runAgentPrompt } from './server/gemini.ts';
+import { listTraces, runOrchestratedExecution, WORKFLOW_TEMPLATES } from './server/core/engine.ts';
+import {
+  getGlobalKillSwitch,
+  listAutonomyGrants,
+  setAgentKillSwitch,
+  setGlobalKillSwitch,
+  updateAutonomyLevel,
+  verifyMakerChecker,
+} from './server/core/policyEngine.ts';
+import { listSignals } from './server/core/signalBus.ts';
+import { runGoldenReconciliation } from './server/domains/reconEngine.ts';
+import {
+  evaluateScamDecision,
+  getActiveCampaigns,
+  SCAM_AGENTS,
+  traceFundFlow,
+  triageScamReport,
+} from './server/domains/scamService.ts';
+import { buildLiquidityForecastLadder, runDeterministicCreditSpread } from './server/domains/creditAndLiquidity.ts';
+import { runAllAcceptanceTests } from './server/domains/evalHarness.ts';
+import {
+  AGENT_ABSTENTION_THRESHOLDS,
+  DATA_DICTIONARY_V1,
+  FAILURE_TAXONOMY,
+  IFRR_CROSS_AGENT_HANDOFFS,
+  INTENT_CLASSES,
+  LIMIT_TYPES,
+  MATCH_STATES,
+  SCAM_CHECK_VERDICTS,
+  SCAM_STATES,
+  TRI_STATE,
+  VARIANCE_BASIS,
+} from './server/core/ifrr.ts';
+import {
+  ATTACK_CHAIN_MAP,
+  buildCompliantSafetyMessage,
+  evaluateCorporateBec,
+  evaluateScamCheck,
+  evaluateStaffServiceRequest,
+  getAgentNetworkIntegrity,
+  listVerifiedRegistry,
+  proposeRegistryEntry,
+  PSYCHOLOGICAL_LEVERS,
+} from './server/domains/socialEngineering.ts';
+import {
+  buildRmSafetyBrief,
+  getExpandedBranchOpsSnapshot,
+  getExpandedPaymentIntelligence,
+} from './server/domains/expandedOpsCustomer.ts';
+import {
+  acknowledgeIFRRItem,
+  assignIFRRItem,
+  evaluateIFRRPanel,
+  feedbackIFRRItem,
+  getIFRRItemById,
+  getIFRRMetrics,
+  ifrrEvents,
+  listIFRRRulesWithStatus,
+  promoteIFRRItemToProposal,
+  setIFRRRuleShadowMode,
+  simulateIFRRRule,
+  snoozeIFRRItem,
+  type IFRRDomain,
+  type IFRRLanguage,
+  type IFRRLens,
+} from './server/core/dynamicIfrr.ts';
+
+const PORT = Number(process.env.PORT ?? 3000);
+
+const PERSONA_USERS: Record<UserRole, AuthUser> = {
+  'Executive (CEO Office)': {
+    id: 'usr-ceo',
+    name: 'Sara Alemu',
+    email: 'sara.alemu@agenticbank.example',
+    role: 'Executive (CEO Office)',
+    department: 'Executive Office',
+    title: 'Chief Executive Officer',
+    avatarUrl: '/src/assets/images/avatar_sara_alemu_1797792767035.jpg',
+    permissions: ['*'],
+  },
+  'Operations Officer': {
+    id: 'usr-ops',
+    name: 'Dawit Bekele',
+    email: 'dawit.bekele@agenticbank.example',
+    role: 'Operations Officer',
+    department: 'Operations & Reconciliation',
+    title: 'Head of Reconciliation',
+    avatarUrl: '/src/assets/images/avatar_dawit_bekele_1797792768957.jpg',
+    permissions: ['executive', 'operations', 'knowledge', 'copilot', 'reports'],
+  },
+  'Risk & Compliance Officer': {
+    id: 'usr-risk',
+    name: 'Selamawit Girma',
+    email: 'selam.girma@agenticbank.example',
+    role: 'Risk & Compliance Officer',
+    department: 'Enterprise Risk & AML',
+    title: 'Chief Risk Officer',
+    avatarUrl: '/src/assets/images/avatar_sara_alemu_1797792767035.jpg',
+    permissions: ['executive', 'risk', 'fraud', 'credit', 'regulatory', 'knowledge', 'copilot', 'reports'],
+  },
+  'Platform Administrator': {
+    id: 'usr-admin',
+    name: 'Yohannes Tesfaye',
+    email: 'yohannes.t@agenticbank.example',
+    role: 'Platform Administrator',
+    department: 'Enterprise AI Platform',
+    title: 'Platform Architect',
+    avatarUrl: '/src/assets/images/avatar_dawit_bekele_1797792768957.jpg',
+    permissions: ['*'],
+  },
+};
+
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const SESSIONS_FILE = path.resolve(process.cwd(), 'data', 'sessions.json');
+
+interface StoredSession {
+  role: UserRole;
+  createdAt: number;
+  expiresAt: number;
+}
+
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function loadSessions(): Map<string, StoredSession> {
+  const map = new Map<string, StoredSession>();
+  const now = Date.now();
+  try {
+    if (fs.existsSync(SESSIONS_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf-8')) as Record<string, StoredSession>;
+      for (const [tokenHash, entry] of Object.entries(raw)) {
+        if (
+          entry &&
+          typeof entry.expiresAt === 'number' &&
+          entry.expiresAt > now &&
+          Object.prototype.hasOwnProperty.call(PERSONA_USERS, entry.role)
+        ) {
+          map.set(tokenHash, entry);
+        }
+      }
+    }
+  } catch {
+    // Start with empty session map if file is unreadable
+  }
+  return map;
+}
+
+function persistSessions(map: Map<string, StoredSession>) {
+  try {
+    const dir = path.dirname(SESSIONS_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const now = Date.now();
+    const record: Record<string, StoredSession> = {};
+    for (const [tokenHash, entry] of map.entries()) {
+      if (entry.expiresAt > now) {
+        record[tokenHash] = entry;
+      } else {
+        map.delete(tokenHash);
+      }
+    }
+    const tmpFile = `${SESSIONS_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(record, null, 2), 'utf-8');
+    fs.renameSync(tmpFile, SESSIONS_FILE);
+  } catch {
+    // Keep in-memory sessions active even if disk write fails
+  }
+}
+
+const activeSessions = loadSessions();
+
+function issueToken(user: AuthUser): string {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const now = Date.now();
+  activeSessions.set(hashToken(token), {
+    role: user.role,
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS,
+  });
+  persistSessions(activeSessions);
+  return token;
+}
+
+interface AuthedRequest extends Request {
+  user?: AuthUser;
+  sessionHash?: string;
+}
+
+function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  const token = auth.slice(7).trim();
+  const tokenHash = hashToken(token);
+  const session = activeSessions.get(tokenHash);
+  if (!session || session.expiresAt <= Date.now()) {
+    if (session) {
+      activeSessions.delete(tokenHash);
+      persistSessions(activeSessions);
+    }
+    res.status(401).json({ error: 'Session expired or invalid.' });
+    return;
+  }
+  req.user = PERSONA_USERS[session.role];
+  req.sessionHash = tokenHash;
+  next();
+}
+
+function sanitizeRoleView(db: ReturnType<typeof loadDb>, user: AuthUser) {
+  const canSeeConfidential =
+    user.role === 'Executive (CEO Office)' ||
+    user.role === 'Risk & Compliance Officer' ||
+    user.role === 'Platform Administrator';
+  return {
+    ...db,
+    documents: canSeeConfidential
+      ? db.documents
+      : db.documents.filter((d) => d.accessLevel !== 'Confidential'),
+  };
+}
+
+function buildContextSummary(db: ReturnType<typeof loadDb>, user: AuthUser): string {
+  const topBranches = db.branches
+    .slice(0, 5)
+    .map((b) => `${b.name}: ${b.profitability}% ROE, NPL ${b.defaultRate}%, Rev ETB ${b.revenue}M`)
+    .join('; ');
+  const openExceptions = db.exceptions
+    .filter((e) => e.status === 'Open' || e.status === 'In Review')
+    .map((e) => `${e.ref} (${e.channel}, ${e.currency} ${e.amount}, ${e.reason}, ${e.matchConfidence}% conf)`)
+    .join('; ');
+  const fraudSummary = db.fraudAlerts
+    .filter((f) => f.status !== 'False Positive' && f.status !== 'Closed')
+    .map((f) => `${f.caseId}: ${f.title} (score ${f.riskScore}, ${f.severity})`)
+    .join('; ');
+
+  return [
+    `SYNTHETIC DEMONSTRATION DATASET — User: ${user.name} (${user.role}).`,
+    `Executive KPIs: Total Tx 2.48M (+8.2%), Recon Rate ${db.overview.reconciliationRate}%, Open Exceptions ${db.exceptions.filter((e) => e.status === 'Open' || e.status === 'In Review').length}, Risk Exposure ETB ${db.overview.riskExposureETBB}B, ROE ${db.overview.roe}%, Fraud Detection Accuracy ${db.overview.detectionAccuracy}%.`,
+    `Top Branches: ${topBranches}.`,
+    `Credit Portfolio: ${db.credit.totalLoans} loans, AUM ETB ${db.credit.aumETBB}B, NPL Ratio ${db.credit.nplRatio}%, Avg DTI ${db.credit.avgDTI}%, Avg Rate ${db.credit.avgInterestRate}%.`,
+    `Treasury: Global Cash $${db.treasury.globalCashUSD}B, Available $${db.treasury.availableCashUSD}B, LCR ${db.risk.ratios.lcr2026}%, NSFR ${db.risk.ratios.nsfr2026}%. ALERT: JPY open FX exposure at 112% of approved Board limit.`,
+    `Open Exceptions: ${openExceptions || 'None'}.`,
+    `Active Fraud/AML Cases: ${fraudSummary || 'None'}.`,
+  ].join('\n');
+}
+
+const app = express();
+app.use(express.json({ limit: '2mb' }));
+
+// Security headers (iframe-friendly, no X-Frame-Options)
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+// ---- Auth Routes ----
+const demoLoginSchema = z.object({
+  role: z.enum([
+    'Executive (CEO Office)',
+    'Operations Officer',
+    'Risk & Compliance Officer',
+    'Platform Administrator',
+  ]),
+});
+
+app.post('/api/auth/demo', (req, res) => {
+  const parsed = demoLoginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid persona role.' });
+    return;
+  }
+  const user = PERSONA_USERS[parsed.data.role];
+  const token = issueToken(user);
+  const db = loadDb();
+  appendAudit(db, {
+    actor: user.name,
+    role: user.role,
+    action: 'SESSION_STARTED',
+    domain: 'IAM',
+    target: 'Agentic Bank Console',
+    outcome: 'Success',
+    detail: `Signed in via demonstration workspace role (${user.role}).`,
+  });
+  saveDb(db);
+  res.json({ token, user });
+});
+
+app.post('/api/auth/logout', requireAuth, (req: AuthedRequest, res) => {
+  if (req.sessionHash) {
+    activeSessions.delete(req.sessionHash);
+    persistSessions(activeSessions);
+  }
+  res.json({ ok: true });
+});
+
+app.get('/api/bootstrap', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  res.json({
+    user: req.user,
+    snapshot: sanitizeRoleView(db, req.user!),
+  });
+});
+
+// ---- Multi-Agent Copilot (Upgraded to Volume 0 Orchestration Engine) ----
+const copilotSchema = z.object({
+  prompt: z.string().min(2).max(2000),
+  workflowTemplate: z.string().max(80).nullable().optional(),
+});
+
+app.post('/api/copilot/chat', requireAuth, async (req: AuthedRequest, res) => {
+  const parsed = copilotSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please enter a valid question.' });
+    return;
+  }
+
+  const user = req.user!;
+  const db = loadDb();
+  const prompt = parsed.data.prompt.trim();
+  const timeStr = new Date().toTimeString().slice(0, 5);
+
+  db.copilotMessages.push({
+    id: `msg-u-${Date.now()}`,
+    role: 'user',
+    content: prompt,
+    timestamp: timeStr,
+  });
+
+  try {
+    const result = await runOrchestratedExecution({
+      user,
+      db,
+      prompt,
+      workflowTemplate: parsed.data.workflowTemplate ?? null,
+    });
+
+    const passedChecks = result.trace.verifier_report.checks.filter((c) => c.passed).length;
+    const totalChecks = result.trace.verifier_report.checks.length;
+
+    const assistantMessage = {
+      id: `msg-a-${Date.now()}`,
+      role: 'assistant' as const,
+      content: result.answer,
+      timestamp: new Date().toTimeString().slice(0, 5),
+      agentsInvolved: result.agentsInvolved,
+      citations: result.citations,
+      executionId: result.trace.execution_id,
+      requiresApproval: result.requiresApproval,
+      structuredBars: result.structuredBars,
+      verifierPassed: result.trace.verifier_report.overall_passed,
+      verifierScore: `${passedChecks}/${totalChecks}`,
+      evidenceCount: result.trace.evidence.length,
+      workflowTemplate: result.trace.workflow_template,
+      degraded: result.trace.degraded,
+    };
+
+    db.copilotMessages.push(assistantMessage);
+    if (db.copilotMessages.length > 40) {
+      db.copilotMessages = db.copilotMessages.slice(-40);
+    }
+    saveDb(db);
+
+    res.json({
+      message: assistantMessage,
+      messages: db.copilotMessages,
+      auditLogs: db.auditLogs,
+      trace: result.trace,
+    });
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : 'Unable to reach orchestration engine.';
+    saveDb(db);
+    res.status(502).json({ error: errorMsg });
+  }
+});
+
+// ---- Framework Console: Traces, Signals, Governance, Kill Switch, Evals ----
+app.get('/api/framework/traces', requireAuth, (_req, res) => {
+  res.json({ traces: listTraces(40), templates: WORKFLOW_TEMPLATES });
+});
+
+app.get('/api/framework/signals', requireAuth, (_req, res) => {
+  res.json({ signals: listSignals(40) });
+});
+
+app.get('/api/framework/governance', requireAuth, (_req, res) => {
+  const db = loadDb();
+  res.json({
+    globalKillSwitch: getGlobalKillSwitch(),
+    autonomyGrants: listAutonomyGrants(),
+    auditChain: verifyAuditChain(db.auditLogs),
+  });
+});
+
+const killSwitchSchema = z.object({
+  scope: z.enum(['global', 'agent']),
+  halted: z.boolean(),
+  agentId: z.string().optional(),
+  actionType: z.string().optional(),
+});
+
+app.post('/api/framework/kill-switch', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = killSwitchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid kill-switch request.' });
+    return;
+  }
+  const db = loadDb();
+  if (parsed.data.scope === 'global') {
+    setGlobalKillSwitch(parsed.data.halted);
+  } else if (parsed.data.agentId && parsed.data.actionType) {
+    setAgentKillSwitch(parsed.data.agentId, parsed.data.actionType, parsed.data.halted);
+  } else {
+    res.status(400).json({ error: 'agentId and actionType required for agent kill-switch.' });
+    return;
+  }
+  appendAudit(db, {
+    executionId: generateExecutionId(),
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: parsed.data.halted ? 'KILL_SWITCH_ENGAGED' : 'KILL_SWITCH_RELEASED',
+    domain: 'Governance',
+    target: parsed.data.scope === 'global' ? 'GLOBAL_PLATFORM' : `${parsed.data.agentId}:${parsed.data.actionType}`,
+    outcome: parsed.data.halted ? 'Flagged' : 'Success',
+    detail: `Kill switch set to ${parsed.data.halted ? 'HALTED' : 'ACTIVE'}.`,
+  });
+  saveDb(db);
+  res.json({
+    globalKillSwitch: getGlobalKillSwitch(),
+    autonomyGrants: listAutonomyGrants(),
+    auditLogs: db.auditLogs,
+  });
+});
+
+const autonomySchema = z.object({
+  agentId: z.string().min(2),
+  actionType: z.string().min(2),
+  level: z.enum(['L0', 'L1', 'L2', 'L3']), // L4 is structurally rejected
+});
+
+app.patch('/api/framework/autonomy', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = autonomySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid autonomy grant level. Allowed levels: L0–L3 (L4 prohibited).' });
+    return;
+  }
+  const updated = updateAutonomyLevel(parsed.data.agentId, parsed.data.actionType, parsed.data.level);
+  if (!updated) {
+    res.status(404).json({ error: 'Autonomy grant not found.' });
+    return;
+  }
+  const db = loadDb();
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'AUTONOMY_LEVEL_UPDATED',
+    domain: 'Governance',
+    target: `${parsed.data.agentId}:${parsed.data.actionType}`,
+    outcome: 'Success',
+    detail: `Autonomy level updated to ${parsed.data.level} (no L4 permitted).`,
+  });
+  saveDb(db);
+  res.json({ autonomyGrants: listAutonomyGrants(), auditLogs: db.auditLogs });
+});
+
+app.post('/api/evals/run', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const report = runAllAcceptanceTests(db);
+  appendAudit(db, {
+    executionId: report.run_id,
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'ACCEPTANCE_SUITE_RUN',
+    domain: 'Evals & Governance',
+    target: `${report.total_count} Cross-Agent Acceptance Tests`,
+    outcome: report.all_passed ? 'Success' : 'Flagged',
+    detail: `Eval suite completed: ${report.passed_count}/${report.total_count} passed.`,
+  });
+  saveDb(db);
+  res.json({ report, auditLogs: db.auditLogs });
+});
+
+// ---- 7-Pass Golden Reconciliation Engine ----
+app.post('/api/reconciliation/golden-run', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const result = runGoldenReconciliation();
+  appendAudit(db, {
+    executionId: result.batch_id,
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'RECON_7PASS_GOLDEN_RUN',
+    domain: 'Operations',
+    target: 'T24 ↔ EthSwitch/RTGS (Golden Synthetic)',
+    outcome: result.metrics.balanced_check_passed ? 'Success' : 'Flagged',
+    detail: `7-pass engine: recall ${result.metrics.match_recall}%, false-match ${result.metrics.false_match_rate}%, duplicates ${result.totals.duplicates_flagged}, injection blocked: ${result.metrics.injection_blocked}.`,
+  });
+  saveDb(db);
+  res.json({ result, auditLogs: db.auditLogs });
+});
+
+// ---- Domain 11: Customer Protection & Scam Defense ----
+app.get('/api/scam/overview', requireAuth, (_req, res) => {
+  res.json({
+    agents: SCAM_AGENTS,
+    campaigns: getActiveCampaigns(),
+  });
+});
+
+const scamDecisionSchema = z.object({
+  amount: z.number().min(0),
+  currency: z.string().min(3).max(3).default('ETB'),
+  channel: z.enum(['Mobile App', 'USSD', 'Internet Banking', 'Branch']),
+  language: z.enum(['en', 'am', 'om', 'ti', 'so']),
+  is_new_payee: z.boolean(),
+  payee_account_age_days: z.number().min(0).max(5000),
+  distinct_payers_24h: z.number().min(0).max(1000),
+  payee_forward_ratio: z.number().min(0).max(1),
+  new_device_hours: z.number().min(0).max(5000),
+  sim_change_hours: z.number().min(0).max(5000),
+  sim_change_state: z.enum(['yes', 'no', 'unknown']).optional(),
+  call_active: z.boolean(),
+  copy_paste_payee: z.boolean(),
+  payee_scam_reports: z.number().min(0).max(50),
+  customer_vulnerable: z.boolean(),
+  customer_avg_amount: z.number().min(1),
+});
+
+app.post('/api/scam/decision', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = scamDecisionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid payment risk scoring payload.' });
+    return;
+  }
+  const decision = evaluateScamDecision(parsed.data);
+  res.json({ decision });
+});
+
+const scamIntakeSchema = z.object({
+  reporterName: z.string().min(2).max(100),
+  language: z.enum(['en', 'am', 'om', 'ti', 'so']),
+  amountLost: z.number().min(0),
+  currency: z.string().min(3).max(3).default('ETB'),
+  narrative: z.string().min(5).max(1500),
+  channel: z.string().min(2).max(60),
+  fundsMovingNow: z.boolean(),
+  credentialsShared: z.boolean(),
+});
+
+app.post('/api/scam/intake', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = scamIntakeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please complete the scam report fields.' });
+    return;
+  }
+  const db = loadDb();
+  const triage = triageScamReport(parsed.data);
+  db.fraudAlerts.unshift({
+    id: `frd-${Date.now()}`,
+    caseId: triage.caseId,
+    title: `Scam Intake (${parsed.data.language.toUpperCase()}) — ${parsed.data.channel}`,
+    severity: triage.urgency === 'P1_IMMEDIATE' ? 'Critical' : 'High',
+    amount: parsed.data.amountLost,
+    entityName: parsed.data.reporterName,
+    accountRef: 'Reported via Multilingual Intake',
+    pattern: parsed.data.fundsMovingNow ? 'Active Funds Moving' : parsed.data.credentialsShared ? 'Credential Exposure' : 'Reported Scam',
+    riskScore: triage.urgency === 'P1_IMMEDIATE' ? 94 : 78,
+    detectedAt: 'Just now',
+    status: 'Open',
+    explanation: parsed.data.narrative.slice(0, 220),
+  });
+  appendAudit(db, {
+    executionId: triage.caseId,
+    actor: 'agent-scam-intake',
+    role: 'AI Agent (L3)',
+    action: 'SCAM_P1_CASE_CREATED',
+    domain: 'Scam Defense',
+    target: triage.caseId,
+    outcome: 'Flagged',
+    detail: `Created ${triage.urgency} case in ${parsed.data.language.toUpperCase()}; signal ${triage.signalId ?? 'deduped'}.`,
+  });
+  saveDb(db);
+  res.json({ triage, fraudAlerts: db.fraudAlerts, auditLogs: db.auditLogs });
+});
+
+const fundFlowSchema = z.object({
+  method: z.enum(['proportional', 'fifo']).default('proportional'),
+  queueApproval: z.boolean().optional(),
+});
+
+app.post('/api/scam/fund-flow', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = fundFlowSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid tracing method.' });
+    return;
+  }
+  const trace = traceFundFlow(parsed.data.method);
+  const db = loadDb();
+  if (parsed.data.queueApproval) {
+    db.approvals.unshift({
+      id: trace.proposal_created.proposal_id,
+      type: 'Fraud Hold',
+      title: trace.proposal_created.title,
+      requestedBy: 'agent-mule (Proposed L2)',
+      domain: 'Scam Defense',
+      amount: Number(trace.estimated_recoverable),
+      createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+      status: 'Pending',
+      rationale: `Optimal freeze point maximizing recovery (${trace.recovery_rate_pct}%) while avoiding high innocent-party risk accounts.`,
+    });
+    appendAudit(db, {
+      executionId: trace.proposal_created.proposal_id,
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'FREEZE_PROPOSAL_QUEUED',
+      domain: 'Scam Defense',
+      target: trace.optimal_intervention_node,
+      outcome: 'Pending Approval',
+      detail: `Queued maker-checker freeze proposal for ${trace.estimated_recoverable} ETB recoverable.`,
+    });
+    saveDb(db);
+  }
+  res.json({ trace, approvals: db.approvals, auditLogs: db.auditLogs });
+});
+
+// ---- IFRR Semantic Evaluation Guardrails (G1–G8) ----
+app.get('/api/framework/ifrr', requireAuth, (_req, res) => {
+  res.json({
+    dictionary: DATA_DICTIONARY_V1,
+    enums: {
+      MATCH_STATES,
+      FAILURE_TAXONOMY,
+      SCAM_STATES,
+      SCAM_CHECK_VERDICTS,
+      TRI_STATE,
+      LIMIT_TYPES,
+      VARIANCE_BASIS,
+      INTENT_CLASSES,
+    },
+    abstentionThresholds: AGENT_ABSTENTION_THRESHOLDS,
+    handoffs: IFRR_CROSS_AGENT_HANDOFFS,
+  });
+});
+
+// ---- Volume 4 Phase 2: Social-Engineering Programme & Agents 11.11–11.15 ----
+app.get('/api/scam/programme', requireAuth, (_req, res) => {
+  res.json({
+    attackChain: ATTACK_CHAIN_MAP,
+    levers: PSYCHOLOGICAL_LEVERS,
+    registry: listVerifiedRegistry(),
+    agentNetwork: getAgentNetworkIntegrity(),
+    sampleTemplate: buildCompliantSafetyMessage({ amount: 'ETB 45,000', payeeMasked: '····4821' }),
+  });
+});
+
+const scamCheckSchema = z.object({
+  text: z.string().min(2).max(2000),
+  channel: z.string().min(2).max(40).default('SMS'),
+});
+
+app.post('/api/scam/check', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = scamCheckSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please paste a message, phone number, handle, or link to check.' });
+    return;
+  }
+  const result = evaluateScamCheck({
+    text: parsed.data.text,
+    channel: parsed.data.channel,
+    callerKey: req.user!.id,
+  });
+  if ('error' in result) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json(result);
+});
+
+const registryProposalSchema = z.object({
+  channel_type: z.enum(['short_code', 'phone', 'sms_sender_id', 'domain', 'telegram', 'whatsapp', 'email_domain', 'rm_endpoint']),
+  value: z.string().min(2).max(160),
+  owner: z.string().min(2).max(100),
+  purpose: z.string().min(4).max(200),
+  valid_to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+app.post('/api/scam/registry/propose', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = registryProposalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid verified communications registry entry.' });
+    return;
+  }
+  const db = loadDb();
+  const entry = proposeRegistryEntry(parsed.data);
+  db.approvals.unshift({
+    id: entry.id,
+    type: 'Agent Policy',
+    title: `Registry Entry: ${entry.channel_type} (${entry.value})`,
+    requestedBy: req.user!.name,
+    domain: 'Scam Defense (11.12)',
+    createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+    status: 'Pending',
+    rationale: `Maker-checker approval required before publishing '${entry.value}' (${entry.purpose}) to the signed Verified Communications Registry.`,
+  });
+  appendAudit(db, {
+    executionId: entry.id,
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'VERIFIED_REGISTRY_PROPOSED',
+    domain: 'Scam Defense (11.12)',
+    target: `${entry.channel_type}:${entry.value}`,
+    outcome: 'Pending Approval',
+    detail: `Proposed registry entry queued for maker-checker sign-off (hash ${entry.signed_hash}).`,
+  });
+  saveDb(db);
+  res.json({
+    entry,
+    registry: listVerifiedRegistry(),
+    approvals: db.approvals,
+    auditLogs: db.auditLogs,
+  });
+});
+
+const staffGuardSchema = z.object({
+  requestType: z.enum(['phone_change', 'device_rebind', 'pin_reset', 'limit_increase', 'statement_disclosure', 'account_unfreeze']),
+  failedAuthCount: z.number().int().min(0).max(20),
+  headOfficePressureClaimed: z.boolean(),
+  repeatedCallerNumber: z.boolean(),
+  outsideCustomerPattern: z.boolean(),
+  checklistCompleted: z.boolean(),
+});
+
+app.post('/api/scam/staff-guard', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = staffGuardSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid staff social-engineering check payload.' });
+    return;
+  }
+  const evaluation = evaluateStaffServiceRequest(parsed.data);
+  if (evaluation.action === 'HOLD_AND_ESCALATE') {
+    const db = loadDb();
+    appendAudit(db, {
+      executionId: generateExecutionId(),
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'STAFF_SE_HOLD_ESCALATED',
+      domain: 'Scam Defense (11.13)',
+      target: parsed.data.requestType,
+      outcome: 'Flagged',
+      detail: `Non-punitive hold triggered (risk ${evaluation.riskScore}/100): ${evaluation.flags.join('; ') || 'Checklist incomplete'}.`,
+    });
+    saveDb(db);
+    res.json({ evaluation, auditLogs: db.auditLogs });
+    return;
+  }
+  res.json({ evaluation });
+});
+
+const becCheckSchema = z.object({
+  companyName: z.string().min(2).max(120),
+  amountETB: z.number().min(0),
+  requestChannel: z.enum(['email', 'fax', 'portal', 'phone']),
+  newBeneficiary: z.boolean(),
+  matchesInvoiceHistory: z.boolean(),
+  matchesVendorMaster: z.boolean(),
+  primaryCallbackDone: z.boolean(),
+  secondaryCallbackDone: z.boolean(),
+});
+
+app.post('/api/scam/bec-check', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = becCheckSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid corporate payee-change verification payload.' });
+    return;
+  }
+  const db = loadDb();
+  const result = evaluateCorporateBec(parsed.data);
+  appendAudit(db, {
+    executionId: generateExecutionId(),
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'CORPORATE_BEC_CHECK',
+    domain: 'Scam Defense (11.15)',
+    target: parsed.data.companyName,
+    outcome: result.verdict === 'BLOCK_PENDING_CALLBACK' ? 'Flagged' : 'Success',
+    detail: `BEC check ETB ${parsed.data.amountETB.toLocaleString()} (${parsed.data.requestChannel}): ${result.verdict}, risk ${result.riskScore}/100.`,
+  });
+  saveDb(db);
+  res.json({ result, auditLogs: db.auditLogs });
+});
+
+// ---- Volume 4 Phase 3: Expanded Operations (§1.7, §1.8) & Customer Relationship (§5.5) ----
+app.get('/api/ops/branch-expanded', requireAuth, (_req, res) => {
+  res.json({ branchOps: getExpandedBranchOpsSnapshot() });
+});
+
+app.get('/api/ops/payment-intel', requireAuth, (_req, res) => {
+  res.json({ paymentIntel: getExpandedPaymentIntelligence() });
+});
+
+const rmSafetyBriefSchema = z.object({
+  customerId: z.string().min(1).max(60),
+  customerName: z.string().min(2).max(120),
+  segment: z.string().min(2).max(40),
+  outboundChannelUsed: z.string().max(120).optional(),
+  recentEvent: z.enum(['loan_disbursement', 'large_inflow', 'remittance', 'sim_change', 'none']).optional(),
+});
+
+app.post('/api/customer/rm-safety-brief', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = rmSafetyBriefSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid RM Safety Brief request.' });
+    return;
+  }
+  res.json({ brief: buildRmSafetyBrief(parsed.data) });
+});
+
+// ---- Deterministic Credit Spread & Clause Check ----
+const creditSpreadSchema = z.object({
+  borrowerName: z.string().min(2).max(120),
+  currentAssets: z.number().min(0),
+  currentLiabilities: z.number().min(0),
+  inventory: z.number().min(0),
+  totalAssets: z.number().min(0),
+  totalLiabilities: z.number().min(0),
+  totalEquity: z.number().min(0),
+  revenue: z.number().min(0),
+  ebitda: z.number(),
+  debtService: z.number().min(0),
+  totalDebt: z.number().min(0),
+  loanAmount: z.number().min(0),
+  collateralValue: z.number().min(0),
+  borrowerExposurePct: z.number().min(0).max(100),
+});
+
+app.post('/api/credit/spread', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = creditSpreadSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid financial spread inputs.' });
+    return;
+  }
+  const db = loadDb();
+  const result = runDeterministicCreditSpread(parsed.data);
+  appendAudit(db, {
+    executionId: generateExecutionId(),
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'CREDIT_SPREAD_EVALUATED',
+    domain: 'Credit',
+    target: parsed.data.borrowerName,
+    outcome: result.clauses.some((c) => c.status === 'FAIL') ? 'Flagged' : 'Success',
+    detail: `Deterministic spread + CP-4.2 clause check completed (${result.clauses.filter((c) => c.status === 'PASS').length}/5 PASS).`,
+  });
+  saveDb(db);
+  res.json({ spread: result, auditLogs: db.auditLogs });
+});
+
+// ---- Multi-Horizon Liquidity Forecast Ladder ----
+app.get('/api/treasury/ladder', requireAuth, (req, res) => {
+  const stress = Number(req.query.stress ?? 0);
+  const ladder = buildLiquidityForecastLadder(Number.isFinite(stress) ? stress : 0);
+  res.json({ ladder });
+});
+
+// ---- SHA-256 Audit Chain Verifier ----
+app.get('/api/admin/audit-verify', requireAuth, (_req, res) => {
+  const db = loadDb();
+  res.json({ chain: verifyAuditChain(db.auditLogs) });
+});
+
+// ---- Agent Registry & Tree Execution ----
+const createAgentSchema = z.object({
+  name: z.string().min(2).max(80),
+  domain: z.string().min(2).max(80),
+  parentId: z.string().nullable().optional(),
+  purpose: z.string().min(4).max(300),
+  model: z.string().min(2).max(60).optional(),
+  approvalRequired: z.boolean().optional(),
+});
+
+app.post('/api/agents', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = createAgentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid agent definition.' });
+    return;
+  }
+  const db = loadDb();
+  const colors: ('blue' | 'emerald' | 'violet' | 'rose' | 'amber' | 'cyan')[] = ['blue', 'emerald', 'violet', 'amber', 'cyan'];
+  const id = `agent-${Date.now()}`;
+  const newAgent = {
+    id,
+    name: parsed.data.name,
+    domain: parsed.data.domain,
+    tier: 'specialist' as const,
+    parentId: parsed.data.parentId ?? 'agent-orch',
+    status: 'Waiting' as const,
+    progress: 15,
+    model: parsed.data.model ?? 'gemini-helium',
+    workspace: `custom/${parsed.data.domain.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    color: colors[db.agents.length % colors.length],
+    description: parsed.data.purpose,
+    purpose: parsed.data.purpose,
+    systemInstructions: `Operate within ${parsed.data.domain} boundaries and respect maker-checker controls.`,
+    tools: ['audit_logger', 'query_snapshot'],
+    approvalRequired: parsed.data.approvalRequired ?? true,
+    version: 'v1.0.0',
+    owner: req.user!.name,
+    accuracy: 94.0,
+    tasksCompleted: 0,
+    lastExecutionAt: new Date().toISOString(),
+    dependencies: [parsed.data.parentId ?? 'agent-orch'],
+  };
+  db.agents.push(newAgent);
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'AGENT_REGISTERED',
+    domain: newAgent.domain,
+    target: newAgent.name,
+    outcome: 'Success',
+    detail: `Registered new specialized agent under parent ${newAgent.parentId}.`,
+  });
+  saveDb(db);
+  res.json({ agent: newAgent, agents: db.agents, auditLogs: db.auditLogs });
+});
+
+const patchAgentSchema = z.object({
+  status: z.enum(['Running', 'Waiting', 'Blocked', 'Completed', 'Paused']).optional(),
+  approvalRequired: z.boolean().optional(),
+  model: z.string().min(2).max(60).optional(),
+  systemInstructions: z.string().min(4).max(1000).optional(),
+});
+
+app.patch('/api/agents/:id', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = patchAgentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid agent update payload.' });
+    return;
+  }
+  const db = loadDb();
+  const agent = db.agents.find((a) => a.id === req.params.id);
+  if (!agent) {
+    res.status(404).json({ error: 'Agent not found.' });
+    return;
+  }
+  if (parsed.data.status) agent.status = parsed.data.status;
+  if (typeof parsed.data.approvalRequired === 'boolean') agent.approvalRequired = parsed.data.approvalRequired;
+  if (parsed.data.model) agent.model = parsed.data.model;
+  if (parsed.data.systemInstructions) agent.systemInstructions = parsed.data.systemInstructions;
+  agent.lastExecutionAt = new Date().toISOString();
+
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'AGENT_UPDATED',
+    domain: agent.domain,
+    target: agent.name,
+    outcome: 'Success',
+    detail: `Updated agent status=${agent.status}, approvalRequired=${agent.approvalRequired}.`,
+  });
+  saveDb(db);
+  res.json({ agent, agents: db.agents, auditLogs: db.auditLogs });
+});
+
+app.post('/api/agents/:id/execute', requireAuth, async (req: AuthedRequest, res) => {
+  const prompt = String(req.body?.prompt ?? '').trim();
+  if (prompt.length < 2) {
+    res.status(400).json({ error: 'Prompt is required.' });
+    return;
+  }
+  const db = loadDb();
+  const agent = db.agents.find((a) => a.id === req.params.id);
+  if (!agent) {
+    res.status(404).json({ error: 'Agent not found.' });
+    return;
+  }
+  const executionId = generateExecutionId();
+  try {
+    const responseText = await runAgentPrompt({
+      systemInstruction: `You are ${agent.name} (${agent.domain}) inside ALTA Computec PLC's Agentic Bank platform.
+Role Purpose: ${agent.purpose}
+Instructions: ${agent.systemInstructions}
+Respond in concise structured prose (under 140 words) referencing only validated synthetic bank metrics.`,
+      userPrompt: `Live Data Context:\n${buildContextSummary(db, req.user!)}\n\nTask: ${prompt}`,
+      thinkingLevel: 'low',
+    });
+
+    agent.tasksCompleted += 1;
+    agent.status = 'Running';
+    agent.progress = Math.min(100, Math.max(agent.progress, 65) + 5);
+    agent.lastExecutionAt = new Date().toISOString();
+    appendAudit(db, {
+      executionId,
+      actor: agent.name,
+      role: 'AI Agent',
+      action: 'AGENT_TASK_EXECUTED',
+      domain: agent.domain,
+      target: agent.workspace,
+      outcome: 'Success',
+      detail: `Task prompt: "${prompt.slice(0, 80)}"`,
+    });
+    saveDb(db);
+    res.json({ executionId, output: responseText, agent, agents: db.agents, auditLogs: db.auditLogs });
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Agent execution failed.' });
+  }
+});
+
+// ---- Operations & Reconciliation ----
+app.post('/api/reconciliation/run', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  let autoResolved = 0;
+  for (const exc of db.exceptions) {
+    if (exc.status === 'Open' && exc.matchConfidence >= 94 && exc.amount < 8000) {
+      exc.status = 'In Review';
+      exc.aiAnalysis = 'Deterministic rounding check passed ($1.50 variance). Queued for single-click maker-checker approval.';
+      exc.updatedAt = new Date().toISOString();
+      autoResolved += 1;
+    }
+  }
+  const openCount = db.exceptions.filter((e) => e.status === 'Open' || e.status === 'In Review').length;
+  db.overview.outstandingExceptions = openCount;
+  appendAudit(db, {
+    executionId: generateExecutionId(),
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'RECON_ENGINE_RUN',
+    domain: 'Operations',
+    target: 'T24 ↔ Switches',
+    outcome: 'Success',
+    detail: `Deterministic engine evaluated queue; flagged ${autoResolved} candidate for fast-track approval. No silent ledger postings.`,
+  });
+  saveDb(db);
+  res.json({ autoResolved, exceptions: db.exceptions, auditLogs: db.auditLogs });
+});
+
+const uploadReconSchema = z.object({
+  rows: z.array(
+    z.object({
+      description: z.string().min(2),
+      amount: z.number(),
+      channel: z.enum(['T24 ↔ EthSwitch', 'T24 ↔ CBE Birr', 'T24 ↔ NBE RTGS', 'T24 ↔ Nostro', 'ATM/POS Settlement', 'GL ↔ Sub-ledger']).optional(),
+      ref: z.string().optional(),
+      type: z.enum(['debit', 'credit']).optional(),
+    })
+  ).min(1).max(25),
+});
+
+app.post('/api/reconciliation/upload', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = uploadReconSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid CSV batch payload.' });
+    return;
+  }
+  const db = loadDb();
+  const created = parsed.data.rows.map((row, idx) => {
+    const absAmt = Math.abs(row.amount);
+    const priority = absAmt >= 5000 ? 'High' as const : absAmt >= 1000 ? 'Medium' as const : 'Low' as const;
+    return {
+      id: `exc-${Date.now()}-${idx}`,
+      ref: row.ref || `CSV-${Math.floor(100000 + Math.random() * 899999)}`,
+      date: new Date().toISOString().slice(0, 10),
+      channel: row.channel ?? 'T24 ↔ EthSwitch',
+      description: row.description.toUpperCase(),
+      amount: absAmt,
+      currency: 'USD',
+      type: row.type ?? (row.amount >= 0 ? 'debit' as const : 'credit' as const),
+      account: 'Imported Batch ···· 9901',
+      suggestedMatchTitle: 'Pending Deterministic Scan',
+      suggestedMatchMeta: 'Uploaded via CSV Batch Ingest',
+      matchConfidence: Math.floor(68 + Math.random() * 26),
+      reason: 'Batch exception',
+      reasonDetail: 'Requires reconciliation review against T24 GL',
+      priority,
+      status: 'Open' as const,
+      assignedTo: req.user!.name,
+      updatedAt: new Date().toISOString(),
+    };
+  });
+  db.exceptions.unshift(...created);
+  db.overview.outstandingExceptions = db.exceptions.filter((e) => e.status === 'Open' || e.status === 'In Review').length;
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'CSV_BATCH_UPLOADED',
+    domain: 'Operations',
+    target: `${created.length} records`,
+    outcome: 'Success',
+    detail: `Ingested ${created.length} exception rows via CSV reconciliation import.`,
+  });
+  saveDb(db);
+  res.json({ created: created.length, exceptions: db.exceptions, auditLogs: db.auditLogs });
+});
+
+app.post('/api/reconciliation/exceptions/:id/action', requireAuth, (req: AuthedRequest, res) => {
+  const action = String(req.body?.action ?? '');
+  const db = loadDb();
+  const exc = db.exceptions.find((e) => e.id === req.params.id);
+  if (!exc) {
+    res.status(404).json({ error: 'Exception not found.' });
+    return;
+  }
+  if (action === 'approve') exc.status = 'Approved';
+  else if (action === 'escalate') exc.status = 'Escalated';
+  else if (action === 'resolve') exc.status = 'Resolved';
+  else if (action === 'review') exc.status = 'In Review';
+  else {
+    res.status(400).json({ error: 'Unsupported action.' });
+    return;
+  }
+  exc.updatedAt = new Date().toISOString();
+  db.overview.outstandingExceptions = db.exceptions.filter((e) => e.status === 'Open' || e.status === 'In Review').length;
+  appendAudit(db, {
+    executionId: generateExecutionId(),
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: `EXCEPTION_${action.toUpperCase()}`,
+    domain: 'Operations',
+    target: exc.ref,
+    outcome: action === 'escalate' ? 'Flagged' : 'Success',
+    detail: `Maker-checker action '${action}' applied on ${exc.description} (${exc.currency} ${exc.amount}).`,
+  });
+  saveDb(db);
+  res.json({ exception: exc, exceptions: db.exceptions, auditLogs: db.auditLogs });
+});
+
+app.post('/api/reconciliation/exceptions/:id/analyze', requireAuth, async (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const exc = db.exceptions.find((e) => e.id === req.params.id);
+  if (!exc) {
+    res.status(404).json({ error: 'Exception not found.' });
+    return;
+  }
+  try {
+    const analysis = await runAgentPrompt({
+      systemInstruction: 'You are the Exception Investigator Agent in Agentic Bank. Analyze this reconciliation break and recommend a safe maker-checker resolution path in 3 concise bullet points. Never claim to have modified the ledger.',
+      userPrompt: `Exception Ref: ${exc.ref}\nChannel: ${exc.channel}\nDescription: ${exc.description}\nAmount: ${exc.currency} ${exc.amount} (${exc.type})\nSuggested Match: ${exc.suggestedMatchTitle} (${exc.suggestedMatchMeta})\nMatch Confidence: ${exc.matchConfidence}%\nReason: ${exc.reason} — ${exc.reasonDetail}`,
+      thinkingLevel: 'low',
+    });
+    exc.aiAnalysis = analysis;
+    exc.updatedAt = new Date().toISOString();
+    appendAudit(db, {
+      executionId: generateExecutionId(),
+      actor: 'Exception Investigator',
+      role: 'AI Agent',
+      action: 'EXCEPTION_AI_ANALYSIS',
+      domain: 'Operations',
+      target: exc.ref,
+      outcome: 'Success',
+      detail: 'Generated AI root-cause investigation memo for officer review.',
+    });
+    saveDb(db);
+    res.json({ analysis, exception: exc, exceptions: db.exceptions, auditLogs: db.auditLogs });
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'AI analysis failed.' });
+  }
+});
+
+// ---- Fraud & AML Graph ----
+app.post('/api/fraud/alerts/:id/status', requireAuth, (req: AuthedRequest, res) => {
+  const status = req.body?.status;
+  const allowed = ['Open', 'Investigating', 'Escalated', 'False Positive', 'Closed'];
+  if (!allowed.includes(status)) {
+    res.status(400).json({ error: 'Invalid status.' });
+    return;
+  }
+  const db = loadDb();
+  const alert = db.fraudAlerts.find((a) => a.id === req.params.id);
+  if (!alert) {
+    res.status(404).json({ error: 'Fraud alert not found.' });
+    return;
+  }
+  alert.status = status;
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'FRAUD_CASE_UPDATED',
+    domain: 'Fraud & AML',
+    target: alert.caseId,
+    outcome: status === 'Escalated' ? 'Flagged' : 'Success',
+    detail: `Updated AML/Fraud case ${alert.caseId} status to ${status}.`,
+  });
+  saveDb(db);
+  res.json({ fraudAlerts: db.fraudAlerts, auditLogs: db.auditLogs });
+});
+
+app.post('/api/fraud/graph/investigate', requireAuth, async (req: AuthedRequest, res) => {
+  const nodeId = String(req.body?.nodeId ?? '');
+  const db = loadDb();
+  const node = db.graph.nodes.find((n) => n.id === nodeId);
+  if (!node) {
+    res.status(404).json({ error: 'Entity node not found.' });
+    return;
+  }
+  const connectedEdges = db.graph.edges.filter((e) => e.source === nodeId || e.target === nodeId);
+  try {
+    const memo = await runAgentPrompt({
+      systemInstruction: 'You are the Fraud Network Agent in Agentic Bank. Summarize the AML layering risk for the selected entity in under 120 words with concrete next investigation steps. State clearly that human compliance investigators make final SAR/STR determinations.',
+      userPrompt: `Entity: ${node.label} (${node.type}, Jurisdiction: ${node.jurisdiction})\nRisk Score: ${node.riskScore}/100\nObserved Volume: $${node.volume.toLocaleString()}\nSummary: ${node.summary}\nConnected edges (${connectedEdges.length}): ${connectedEdges.map((e) => `${e.type} $${e.amount.toLocaleString()} (${e.label})`).join('; ')}`,
+      thinkingLevel: 'low',
+    });
+    appendAudit(db, {
+      executionId: generateExecutionId(),
+      actor: 'Fraud Network Agent',
+      role: 'AI Agent',
+      action: 'GRAPH_NODE_ANALYZED',
+      domain: 'Fraud & AML',
+      target: node.label,
+      outcome: 'Flagged',
+      detail: `Generated network investigation brief for ${node.label}.`,
+    });
+    saveDb(db);
+    res.json({ memo, auditLogs: db.auditLogs });
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Graph AI investigation failed.' });
+  }
+});
+
+// ---- Credit Document Assessment ----
+app.post('/api/credit/analyze-document', requireAuth, async (req: AuthedRequest, res) => {
+  const text = String(req.body?.documentText ?? '').trim();
+  const borrower = String(req.body?.borrowerName ?? 'Applicant').trim();
+  if (text.length < 15) {
+    res.status(400).json({ error: 'Please paste financial statement figures or memo text (at least 15 characters).' });
+    return;
+  }
+  const db = loadDb();
+  const policyDoc = db.documents.find((d) => d.category === 'Credit Policy');
+  try {
+    const report = await runAgentPrompt({
+      systemInstruction: `You are the Credit Assessment Agent. Compare the borrower's figures against Enterprise Credit Policy (${policyDoc?.version ?? 'v4.2'}): ${policyDoc?.content ?? 'Max DTI 50%, min collateral 1.25x.'} Return a concise structured assessment (Key Ratios, Policy Exceptions, Risk Grade, Recommendation — Pending Committee Approval).`,
+      userPrompt: `Borrower: ${borrower}\nSubmitted Financial Text:\n${text.slice(0, 4000)}`,
+      thinkingLevel: 'low',
+    });
+    appendAudit(db, {
+      executionId: generateExecutionId(),
+      actor: 'Credit Assessment Agent',
+      role: 'AI Agent',
+      action: 'CREDIT_MEMO_ANALYZED',
+      domain: 'Credit',
+      target: borrower,
+      outcome: 'Pending Approval',
+      detail: `Assessed submitted financials against credit policy for ${borrower}.`,
+    });
+    saveDb(db);
+    res.json({ report, auditLogs: db.auditLogs });
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Credit analysis failed.' });
+  }
+});
+
+// ---- Knowledge Intelligence (RAG) ----
+const uploadDocSchema = z.object({
+  title: z.string().min(3).max(160),
+  category: z.enum(['Credit Policy', 'NBE Directive', 'SOP', 'Risk Framework', 'Compliance', 'Operations']),
+  department: z.string().min(2).max(80),
+  accessLevel: z.enum(['Public', 'Internal', 'Confidential']),
+  content: z.string().min(20).max(20000),
+});
+
+app.post('/api/knowledge/documents', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = uploadDocSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please complete all document fields.' });
+    return;
+  }
+  const db = loadDb();
+  const doc = {
+    id: `doc-${Date.now()}`,
+    title: parsed.data.title,
+    category: parsed.data.category,
+    department: parsed.data.department,
+    accessLevel: parsed.data.accessLevel,
+    version: 'v1.0',
+    freshness: 'Current' as const,
+    updatedAt: new Date().toISOString().slice(0, 10),
+    author: req.user!.name,
+    fileType: 'TXT' as const,
+    chunkCount: Math.max(1, Math.ceil(parsed.data.content.length / 260)),
+    content: parsed.data.content,
+  };
+  db.documents.unshift(doc);
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'KNOWLEDGE_DOC_INGESTED',
+    domain: 'Knowledge RAG',
+    target: doc.title,
+    outcome: 'Success',
+    detail: `Indexed ${doc.chunkCount} semantic chunks with access level ${doc.accessLevel}.`,
+  });
+  saveDb(db);
+  res.json({ doc, documents: sanitizeRoleView(db, req.user!).documents, auditLogs: db.auditLogs });
+});
+
+app.post('/api/knowledge/ask', requireAuth, async (req: AuthedRequest, res) => {
+  const question = String(req.body?.question ?? '').trim();
+  if (question.length < 3) {
+    res.status(400).json({ error: 'Enter a policy or regulatory question.' });
+    return;
+  }
+  const db = loadDb();
+  const matchedDocs = retrieveRelevantDocs(db, question, req.user!.role, 3);
+  if (!matchedDocs.length) {
+    res.json({
+      answer: 'No authorized institutional documents matched that query under your current role permissions.',
+      citations: [],
+    });
+    return;
+  }
+  try {
+    const answer = await runAgentPrompt({
+      systemInstruction: 'You are the Policy RAG Agent in Agentic Bank. Answer strictly from the provided authorized documents. Distinguish official regulatory rules from AI summaries and cite document titles inline.',
+      userPrompt: `Authorized Excerpts:\n${matchedDocs.map((d) => `[${d.title} | ${d.version} | ${d.accessLevel}]: ${d.content}`).join('\n\n')}\n\nQuestion: ${question}`,
+      thinkingLevel: 'low',
+    });
+    appendAudit(db, {
+      executionId: generateExecutionId(),
+      actor: 'Policy RAG Agent',
+      role: 'AI Agent',
+      action: 'RAG_QUERY_EXECUTED',
+      domain: 'Knowledge RAG',
+      target: `${matchedDocs.length} cited docs`,
+      outcome: 'Success',
+      detail: `Question: "${question.slice(0, 80)}"`,
+    });
+    saveDb(db);
+    res.json({
+      answer,
+      citations: matchedDocs.map((d) => ({ id: d.id, title: d.title, version: d.version, category: d.category, accessLevel: d.accessLevel })),
+      auditLogs: db.auditLogs,
+    });
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'RAG synthesis failed.' });
+  }
+});
+
+// ---- Reports ----
+app.post('/api/reports/generate', requireAuth, async (req: AuthedRequest, res) => {
+  const domain = String(req.body?.domain ?? 'Strategic Intelligence');
+  const format = (['PDF', 'Excel', 'CSV'].includes(req.body?.format) ? req.body.format : 'PDF') as 'PDF' | 'Excel' | 'CSV';
+  const title = String(req.body?.title ?? `${domain} Executive Report`).trim();
+  const db = loadDb();
+  try {
+    const content = await runAgentPrompt({
+      systemInstruction: 'You are the Executive Reporting Agent. Produce a concise, board-ready narrative report with sections: Executive Summary, Key Metrics, Top Risks & Exceptions, Recommended Actions. Use strictly the validated synthetic figures provided.',
+      userPrompt: `Report Title: ${title}\nDomain Focus: ${domain}\nVerified Context:\n${buildContextSummary(db, req.user!)}`,
+      thinkingLevel: 'low',
+    });
+    const report = {
+      id: `rep-${Date.now()}`,
+      title,
+      domain,
+      format,
+      generatedBy: `${req.user!.name} + Executive Reporting Agent`,
+      generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+      summary: content.slice(0, 180) + (content.length > 180 ? '...' : ''),
+      content,
+      status: 'Ready' as const,
+    };
+    db.reports.unshift(report);
+    appendAudit(db, {
+      executionId: generateExecutionId(),
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'REPORT_GENERATED',
+      domain,
+      target: title,
+      outcome: 'Success',
+      detail: `Generated AI-assisted ${format} report narrative.`,
+    });
+    saveDb(db);
+    res.json({ report, reports: db.reports, auditLogs: db.auditLogs });
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Report generation failed.' });
+  }
+});
+
+// ---- Maker-Checker Approvals & Admin ----
+app.post('/api/approvals/:id/decide', requireAuth, (req: AuthedRequest, res) => {
+  const decision = req.body?.decision === 'Approved' ? 'Approved' : 'Rejected';
+  const db = loadDb();
+  const item = db.approvals.find((a) => a.id === req.params.id);
+  if (!item) {
+    res.status(404).json({ error: 'Approval item not found.' });
+    return;
+  }
+  const mcCheck = verifyMakerChecker(item.requestedBy, req.user!.name);
+  if (!mcCheck.ok) {
+    res.status(403).json({ error: mcCheck.reason });
+    return;
+  }
+  item.status = decision;
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: `APPROVAL_${decision.toUpperCase()}`,
+    domain: item.domain,
+    target: item.title,
+    outcome: decision === 'Approved' ? 'Success' : 'Denied',
+    detail: `Maker-checker decision recorded: ${decision} (maker: ${item.requestedBy}, checker: ${req.user!.name}).`,
+  });
+  saveDb(db);
+  res.json({ approvals: db.approvals, auditLogs: db.auditLogs });
+});
+
+app.post('/api/admin/connectors/:id/sync', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const conn = db.connectors.find((c) => c.id === req.params.id);
+  if (!conn) {
+    res.status(404).json({ error: 'Connector not found.' });
+    return;
+  }
+  conn.status = 'Simulated';
+  conn.recordsSynced += Math.floor(120 + Math.random() * 880);
+  conn.lastSyncAt = 'Just now';
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'CONNECTOR_SYNCED',
+    domain: 'Integration Hub',
+    target: conn.name,
+    outcome: 'Success',
+    detail: `Synchronized simulated feed (${conn.mode}); cumulative count ${conn.recordsSynced}.`,
+  });
+  saveDb(db);
+  res.json({ connectors: db.connectors, auditLogs: db.auditLogs });
+});
+
+// ---- Dynamic IFRR Panel API (v1 REST + SSE) ----
+const IFRR_DOMAINS: readonly IFRRDomain[] = [
+  'executive', 'operations', 'financial', 'risk', 'fraud', 'scam',
+  'customer', 'credit', 'treasury', 'regulatory', 'knowledge', 'strategic',
+  'copilot', 'agents',
+];
+const refreshRateMap = new Map<string, number>();
+
+function parseIFRRDomain(raw: unknown): IFRRDomain {
+  const val = String(raw ?? 'executive').toLowerCase() as IFRRDomain;
+  return IFRR_DOMAINS.includes(val) ? val : 'executive';
+}
+
+function parseIFRRLanguage(raw: unknown): IFRRLanguage {
+  const val = String(raw ?? 'en').toLowerCase();
+  return (['en', 'am', 'om', 'ti', 'so'] as const).includes(val as IFRRLanguage)
+    ? (val as IFRRLanguage)
+    : 'en';
+}
+
+function parseScope(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'string') return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === 'string' && k.length <= 32 && v.length <= 64) {
+          out[k] = v;
+        }
+      }
+      return out;
+    }
+  } catch {
+    // Ignore malformed scope JSON
+  }
+  return {};
+}
+
+app.get('/api/v1/ifrr/panel', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const domain = parseIFRRDomain(req.query.domain);
+  const lens: IFRRLens = req.query.lens === 'agent_health' ? 'agent_health' : 'business';
+  const language = parseIFRRLanguage(req.query.language);
+  const scope = parseScope(req.query.scope);
+  const agentId = typeof req.query.agent_id === 'string' ? req.query.agent_id.slice(0, 64) : null;
+  const panel = evaluateIFRRPanel({
+    db,
+    user: req.user!,
+    domain,
+    agentId,
+    lens,
+    scope,
+    language,
+    recordImpression: true,
+  });
+  res.json(panel);
+});
+
+app.get('/api/v1/ifrr/stream', requireAuth, (req: AuthedRequest, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders?.();
+
+  const sendEvent = (event: string, data: unknown) => {
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+  sendEvent('connected', { ts: new Date().toISOString() });
+
+  const onUpdate = (payload: { type: string; item?: { item_id: string; domain: string; lens: string; classification: string }; rule_id?: string }) => {
+    // Filter restricted events for unauthorized roles before streaming
+    if (
+      payload.item &&
+      payload.item.classification === 'restricted' &&
+      req.user!.role === 'Operations Officer'
+    ) {
+      return;
+    }
+    sendEvent(payload.type || 'ifrr.update', {
+      item_id: payload.item?.item_id,
+      domain: payload.item?.domain,
+      lens: payload.item?.lens,
+      rule_id: payload.rule_id,
+      ts: new Date().toISOString(),
+    });
+  };
+  ifrrEvents.on('update', onUpdate);
+
+  const heartbeat = setInterval(() => {
+    res.write(': ping\n\n');
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    ifrrEvents.off('update', onUpdate);
+    res.end();
+  });
+});
+
+app.get('/api/v1/ifrr/items/:id', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const language = parseIFRRLanguage(req.query.language);
+  const item = getIFRRItemById(db, req.user!, String(req.params.id), language);
+  if (!item) {
+    res.status(404).json({ error: 'IFRR item not found.' });
+    return;
+  }
+  res.json({ item });
+});
+
+app.post('/api/v1/ifrr/items/:id/acknowledge', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const item = acknowledgeIFRRItem(db, req.user!, String(req.params.id));
+  if (!item) {
+    res.status(404).json({ error: 'IFRR item not found.' });
+    return;
+  }
+  res.json({ item });
+});
+
+const snoozeSchema = z.object({ mode: z.enum(['1d', '7d', 'until_change']) });
+app.post('/api/v1/ifrr/items/:id/snooze', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = snoozeSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid snooze mode.' });
+    return;
+  }
+  const db = loadDb();
+  const item = snoozeIFRRItem(db, req.user!, String(req.params.id), parsed.data.mode);
+  if (!item) {
+    res.status(404).json({ error: 'IFRR item not found.' });
+    return;
+  }
+  res.json({ item });
+});
+
+const assignSchema = z.object({ owner: z.string().min(2).max(80) });
+app.post('/api/v1/ifrr/items/:id/assign', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = assignSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Provide a valid owner name.' });
+    return;
+  }
+  const db = loadDb();
+  const item = assignIFRRItem(db, req.user!, String(req.params.id), parsed.data.owner);
+  if (!item) {
+    res.status(404).json({ error: 'IFRR item not found.' });
+    return;
+  }
+  res.json({ item });
+});
+
+const feedbackSchema = z.object({
+  rating: z.enum(['useful', 'not_useful']),
+  reason: z.string().max(240).optional(),
+});
+app.post('/api/v1/ifrr/items/:id/feedback', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = feedbackSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid feedback payload.' });
+    return;
+  }
+  const db = loadDb();
+  const item = feedbackIFRRItem(db, req.user!, String(req.params.id), parsed.data.rating, parsed.data.reason ?? '');
+  if (!item) {
+    res.status(404).json({ error: 'IFRR item not found.' });
+    return;
+  }
+  res.json({ item });
+});
+
+app.post('/api/v1/ifrr/items/:id/promote', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const result = promoteIFRRItemToProposal(db, req.user!, String(req.params.id));
+  if ('error' in result) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ item: result.item, approvalId: result.approvalId, approvals: db.approvals, auditLogs: db.auditLogs });
+});
+
+app.post('/api/v1/ifrr/refresh', requireAuth, (req: AuthedRequest, res) => {
+  const key = req.user!.id;
+  const last = refreshRateMap.get(key) ?? 0;
+  if (Date.now() - last < 1500) {
+    res.status(429).json({ error: 'Please wait a moment before refreshing again.' });
+    return;
+  }
+  refreshRateMap.set(key, Date.now());
+  const db = loadDb();
+  const domain = parseIFRRDomain(req.body?.domain);
+  const lens: IFRRLens = req.body?.lens === 'agent_health' ? 'agent_health' : 'business';
+  const language = parseIFRRLanguage(req.body?.language);
+  const scope = req.body?.scope && typeof req.body.scope === 'object' ? req.body.scope : {};
+  const agentId = typeof req.body?.agent_id === 'string' ? req.body.agent_id.slice(0, 64) : null;
+  const panel = evaluateIFRRPanel({ db, user: req.user!, domain, agentId, lens, scope, language });
+  ifrrEvents.emit('update', { type: 'panel.refreshed' });
+  res.json(panel);
+});
+
+app.get('/api/v1/ifrr/rules', requireAuth, (req: AuthedRequest, res) => {
+  res.json({ rules: listIFRRRulesWithStatus(req.user!) });
+});
+
+app.post('/api/v1/ifrr/rules/:id/simulate', requireAuth, (req: AuthedRequest, res) => {
+  const sim = simulateIFRRRule(String(req.params.id));
+  if (!sim) {
+    res.status(404).json({ error: 'Rule not found.' });
+    return;
+  }
+  res.json({ simulation: sim });
+});
+
+app.post('/api/v1/ifrr/rules/:id/shadow', requireAuth, (req: AuthedRequest, res) => {
+  if (req.user!.role === 'Operations Officer') {
+    res.status(403).json({ error: 'Only administrators or risk officers can toggle rule status.' });
+    return;
+  }
+  const nextStatus = req.body?.status === 'active' ? 'active' : 'shadow';
+  const rule = setIFRRRuleShadowMode(req.user!, String(req.params.id), nextStatus);
+  if (!rule) {
+    res.status(404).json({ error: 'Rule not found.' });
+    return;
+  }
+  res.json({ rule });
+});
+
+app.get('/api/v1/ifrr/metrics', requireAuth, (_req: AuthedRequest, res) => {
+  res.json(getIFRRMetrics());
+});
+
+app.patch('/api/admin/modules/:id', requireAuth, (req: AuthedRequest, res) => {
+  const enabled = Boolean(req.body?.enabled);
+  const db = loadDb();
+  const mod = db.modules.find((m) => m.id === req.params.id);
+  if (!mod) {
+    res.status(404).json({ error: 'Module not found.' });
+    return;
+  }
+  mod.enabled = enabled;
+  mod.health = enabled ? 'Healthy' : 'Disabled';
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: enabled ? 'MODULE_ENABLED' : 'MODULE_DISABLED',
+    domain: 'Administration',
+    target: mod.name,
+    outcome: 'Success',
+    detail: `Module license state set to ${enabled ? 'Active' : 'Disabled'}.`,
+  });
+  saveDb(db);
+  res.json({ modules: db.modules, auditLogs: db.auditLogs });
+});
+
+async function start() {
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      const indexFile = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        res.sendFile(indexFile);
+      } else {
+        res.status(404).send('Build output not found.');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Agentic Bank server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+start().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});
