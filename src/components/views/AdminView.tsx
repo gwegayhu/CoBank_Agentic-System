@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { RefreshCw, ShieldCheck, Check, X } from 'lucide-react';
 import type { ApprovalItem, AuditChainStatus, ConnectorRecord, ModuleLicense, PlatformSnapshot } from '../../types/banking';
 import { apiFetch } from '../../lib/api';
+import { PageHeader } from '../ui/DesignSystem';
 
 interface Props {
   snapshot: PlatformSnapshot;
@@ -88,12 +89,11 @@ export function AdminView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Platform Administration &amp; Governance</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Maker-checker approvals, banking system connectors (simulated), module licensing, and immutable execution audit log
-        </p>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Platform Administration & Governance"
+        subtitle="Maker-checker approvals, banking system connectors (simulated), module licensing, and immutable execution audit log"
+      />
 
       <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/70 w-fit">
         {([
@@ -111,7 +111,7 @@ export function AdminView({
               setActionError(null);
             }}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              tab === key ? 'bg-white text-[#102F50] shadow-xs' : 'text-slate-600'
+              tab === key ? 'bg-white text-[#1E153B] shadow-xs' : 'text-slate-600'
             }`}
           >
             {label}
@@ -133,13 +133,13 @@ export function AdminView({
             </div>
           )}
           {snapshot.approvals.map((item) => (
-            <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div key={item.id} className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#1769AA]" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#5B32B0]" />
                   <span>{item.type} · {item.domain} · Requested by {item.requestedBy} · {item.createdAt}</span>
                 </div>
-                <div className="text-sm font-bold text-[#102F50]">{item.title}</div>
+                <div className="text-sm font-bold text-[#1E153B]">{item.title}</div>
                 <p className="text-xs text-slate-600">{item.rationale}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -172,7 +172,7 @@ export function AdminView({
       )}
 
       {tab === 'connectors' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
               <tr>
@@ -188,7 +188,7 @@ export function AdminView({
               {snapshot.connectors.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50">
                   <td className="py-3 px-4">
-                    <div className="font-semibold text-[#102F50]">{c.name}</div>
+                    <div className="font-semibold text-[#1E153B]">{c.name}</div>
                     <div className="text-[10.5px] font-mono text-slate-400">{c.endpointLabel}</div>
                   </td>
                   <td className="py-3 px-3 text-slate-600">{c.mode}</td>
@@ -218,9 +218,9 @@ export function AdminView({
       {tab === 'modules' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {snapshot.modules.map((mod) => (
-            <div key={mod.id} className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+            <div key={mod.id} className="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#102F50]">{mod.name}</div>
+                <div className="text-xs font-bold text-[#1E153B]">{mod.name}</div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
                   {mod.category} · {mod.tier} · {mod.activeAgents} agent(s)
                 </div>
@@ -242,9 +242,9 @@ export function AdminView({
 
       {tab === 'audit' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
             <div>
-              <div className="font-bold text-[#102F50]">SHA-256 Append-Only Audit Chain</div>
+              <div className="font-bold text-[#1E153B]">SHA-256 Append-Only Audit Chain</div>
               <div className="text-slate-500">
                 {chainStatus
                   ? `${chainStatus.valid ? 'VALID INTEGRITY' : `BROKEN AT ${chainStatus.brokenAtId}`} · ${chainStatus.checkedCount} hash-chained entries (${chainStatus.legacyCount} pre-upgrade legacy) · Head: ${chainStatus.headHash}`
@@ -255,20 +255,20 @@ export function AdminView({
               type="button"
               onClick={verifyChain}
               disabled={verifyingChain}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#102F50] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1769AA] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E153B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#5B32B0] disabled:opacity-60 cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               {verifyingChain ? 'Verifying...' : 'Verify Hash Chain'}
             </button>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
                 <tr>
                   <th className="py-2.5 px-4 font-semibold">Timestamp</th>
                   <th className="py-2.5 px-3 font-semibold">Execution</th>
                   <th className="py-2.5 px-3 font-semibold">Actor</th>
-                  <th className="py-2.5 px-3 font-semibold">Action &amp; Domain</th>
+                  <th className="py-2.5 px-3 font-semibold">Action &amp; Area</th>
                   <th className="py-2.5 px-3 font-semibold">Detail</th>
                   <th className="py-2.5 px-3 font-semibold">SHA-256 Hash</th>
                   <th className="py-2.5 px-4 font-semibold text-right">Outcome</th>
@@ -278,9 +278,9 @@ export function AdminView({
                 {snapshot.auditLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50">
                     <td className="py-2.5 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">{log.timestamp}</td>
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-[#1769AA] whitespace-nowrap">{log.executionId ?? '—'}</td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-[#5B32B0] whitespace-nowrap">{log.executionId ?? '—'}</td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="font-semibold text-[#182536]">{log.actor}</div>
+                      <div className="font-semibold text-[#18182E]">{log.actor}</div>
                       <div className="text-[10.5px] text-slate-400">{log.role}</div>
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">

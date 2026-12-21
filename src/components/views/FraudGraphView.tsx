@@ -4,6 +4,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, Tooltip } from 'recharts';
 import type { FraudAlert, GraphNode, PlatformSnapshot } from '../../types/banking';
 import { apiFetch } from '../../lib/api';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 interface Props {
   snapshot: PlatformSnapshot;
@@ -79,35 +80,33 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Fraud &amp; Financial Crime Intelligence</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            AML entity link graph, offshore layering traversal, and explainable investigation case management
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-200/70">
-          <button
-            type="button"
-            onClick={() => setTab('graph')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              tab === 'graph' ? 'bg-white text-[#102F50] shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            Transaction Link Graph
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('cases')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              tab === 'cases' ? 'bg-white text-[#102F50] shadow-xs' : 'text-slate-600'
-            }`}
-          >
-            AML / Fraud Cases ({fraudAlerts.length})
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Fraud & Financial Crime Intelligence"
+        subtitle="AML entity link graph, offshore layering traversal, and explainable investigation case management"
+        rightSlot={
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-white/10 border border-white/20 backdrop-blur-xs">
+            <button
+              type="button"
+              onClick={() => setTab('graph')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                tab === 'graph' ? 'bg-[#F2B705] text-[#1B1438]' : 'text-white/85 hover:text-white'
+              }`}
+            >
+              Transaction Link Graph
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('cases')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                tab === 'cases' ? 'bg-[#F2B705] text-[#1B1438]' : 'text-white/85 hover:text-white'
+              }`}
+            >
+              AML / Fraud Cases ({fraudAlerts.length})
+            </button>
+          </div>
+        }
+      />
 
       <DynamicIfrrPanel
         domain="fraud"
@@ -117,9 +116,9 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
       {tab === 'graph' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           {/* Interactive Graph Canvas + Timeline Scrubber */}
-          <div className="xl:col-span-9 bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
+          <div className="xl:col-span-9 bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
             <div className="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[#102F50]">
+              <span className="font-semibold text-[#1E153B]">
                 Case AML-2026-418 — Layered Wire Network (Click any entity vertex)
               </span>
               <span className="text-slate-500">
@@ -191,7 +190,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
                         x={node.x}
                         y={node.y + 22}
                         textAnchor="middle"
-                        className={isSelected ? 'fill-[#102F50] text-[10px] font-bold' : 'fill-slate-700 text-[9px] font-medium'}
+                        className={isSelected ? 'fill-[#1E153B] text-[10px] font-bold' : 'fill-slate-700 text-[9px] font-medium'}
                       >
                         {node.label}
                       </text>
@@ -211,7 +210,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
                   max={11}
                   value={monthCutoff}
                   onChange={(e) => setMonthCutoff(Number(e.target.value))}
-                  className="w-40 accent-[#1769AA] cursor-pointer"
+                  className="w-40 accent-[#5B32B0] cursor-pointer"
                 />
               </div>
               <div className="h-14">
@@ -219,7 +218,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
                   <AreaChart data={graph.timelineActivity}>
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ fontSize: 11 }} />
-                    <Area type="monotone" dataKey="volume" stroke="#1769AA" fill="#3998E8" fillOpacity={0.25} strokeWidth={2} />
+                    <Area type="monotone" dataKey="volume" stroke="#5B32B0" fill="#7C4DFF" fillOpacity={0.25} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -227,7 +226,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
           </div>
 
           {/* Right Exploration & Legend Panel */}
-          <div className="xl:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
+          <div className="xl:col-span-3 bg-white rounded-xl border border-slate-200 p-4 space-y-4">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -235,15 +234,15 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search entity or account..."
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#1769AA]"
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#5B32B0]"
               />
             </div>
 
             {selectedNode && (
-              <div className="rounded-xl bg-[#F8FAFD] border border-slate-200 p-3 space-y-2">
+              <div className="rounded-xl bg-[#F8F9FC] border border-slate-200 p-3 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-[#102F50]">{selectedNode.label}</div>
+                    <div className="text-xs font-bold text-[#1E153B]">{selectedNode.label}</div>
                     <div className="text-[10.5px] text-slate-500">{selectedNode.jurisdiction}</div>
                   </div>
                   <span className="text-[11px] font-bold text-[#C83D4B] tabular-nums">
@@ -251,14 +250,14 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed">{selectedNode.summary}</p>
-                <div className="text-[11px] font-semibold text-[#102F50] tabular-nums">
-                  Observed Volume: ${selectedNode.volume.toLocaleString()}
+                <div className="text-[11px] font-semibold text-[#1E153B] tabular-nums">
+                  Observed Amount: ${selectedNode.volume.toLocaleString()}
                 </div>
                 <button
                   type="button"
                   disabled={investigating}
                   onClick={investigateNode}
-                  className="w-full mt-1 py-2 rounded-lg bg-[#102F50] hover:bg-[#1769AA] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full mt-1 py-2 rounded-lg bg-[#1E153B] hover:bg-[#5B32B0] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {investigating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   <span>Investigate with AI Agent</span>
@@ -272,7 +271,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
             )}
 
             <div className="space-y-2">
-              <div className="text-xs font-bold text-[#102F50]">Vertices Legend</div>
+              <div className="text-xs font-bold text-[#1E153B]">Vertices Legend</div>
               <div className="space-y-1.5 text-[11px] text-slate-700">
                 {Object.entries(NODE_META).map(([key, meta]) => (
                   <div key={key} className="flex items-center gap-2">
@@ -284,7 +283,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
             </div>
 
             <div className="space-y-2 pt-2 border-t border-slate-100">
-              <div className="text-xs font-bold text-[#102F50]">Filter Edges</div>
+              <div className="text-xs font-bold text-[#1E153B]">Filter Edges</div>
               <div className="space-y-1.5 text-[11px]">
                 {Object.entries(EDGE_META).map(([key, meta]) => (
                   <label key={key} className="flex items-center gap-2 text-slate-700 cursor-pointer">
@@ -292,7 +291,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
                       type="checkbox"
                       checked={edgeFilter[key]}
                       onChange={() => setEdgeFilter((f) => ({ ...f, [key]: !f[key] }))}
-                      className="accent-[#1769AA]"
+                      className="accent-[#5B32B0]"
                     />
                     <span className="w-4 h-0.5 inline-block" style={{ backgroundColor: meta.color }} />
                     <span>{meta.label}</span>
@@ -305,7 +304,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
       )}
 
       {tab === 'cases' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
               <tr>
@@ -325,7 +324,7 @@ export function FraudGraphView({ snapshot, onFraudUpdate, onAuditRefresh }: Prop
                     <span className="block text-[10.5px] font-sans text-slate-400">{a.detectedAt}</span>
                   </td>
                   <td className="py-3 px-4 max-w-md">
-                    <div className="font-semibold text-[#102F50] flex items-center gap-1.5">
+                    <div className="font-semibold text-[#1E153B] flex items-center gap-1.5">
                       <ShieldAlert className={`w-3.5 h-3.5 shrink-0 ${a.severity === 'Critical' ? 'text-rose-600' : 'text-amber-500'}`} />
                       {a.title}
                     </div>

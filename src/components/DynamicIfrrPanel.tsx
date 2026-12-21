@@ -44,59 +44,148 @@ const CATEGORY_ORDER: IFRRCategory[] = ['insight', 'flag', 'risk', 'recommendati
 
 const CATEGORY_META: Record<
   IFRRCategory,
-  { icon: typeof Lightbulb; lightText: string; lightAccent: string; darkText: string; darkAccent: string; countLight: string; countDark: string }
+  {
+    icon: typeof Lightbulb;
+    lightText: string;
+    lightAccent: string;
+    lightSurface: string;
+    darkText: string;
+    darkAccent: string;
+    countLight: string;
+    countDark: string;
+  }
 > = {
   insight: {
     icon: Lightbulb,
-    lightText: 'text-[#1769AA]',
-    lightAccent: 'border-sky-200/90',
+    lightText: 'text-[#0284C7]',
+    lightAccent: 'border-[#BAE6FD] border-t-2 border-t-[#38BDF8]',
+    lightSurface: 'bg-gradient-to-b from-[#F0F9FF]/80 to-white',
     darkText: 'text-sky-300',
-    darkAccent: 'border-sky-500/35',
-    countLight: 'text-[#1769AA]',
+    darkAccent: 'border-sky-500/35 border-t-2 border-t-sky-400',
+    countLight: 'text-[#0284C7]',
     countDark: 'text-sky-300',
   },
   flag: {
     icon: AlertTriangle,
-    lightText: 'text-[#B57C14]',
-    lightAccent: 'border-amber-200/90',
+    lightText: 'text-[#B45309]',
+    lightAccent: 'border-[#FDE68A] border-t-2 border-t-[#F59E0B]',
+    lightSurface: 'bg-gradient-to-b from-[#FFFBEB]/85 to-white',
     darkText: 'text-amber-300',
-    darkAccent: 'border-amber-500/35',
-    countLight: 'text-[#B57C14]',
+    darkAccent: 'border-amber-500/35 border-t-2 border-t-amber-400',
+    countLight: 'text-[#B45309]',
     countDark: 'text-amber-300',
   },
   risk: {
     icon: ShieldAlert,
-    lightText: 'text-[#C83D4B]',
-    lightAccent: 'border-rose-200/90',
+    lightText: 'text-[#BE123C]',
+    lightAccent: 'border-[#FECDD3] border-t-2 border-t-[#F43F5E]',
+    lightSurface: 'bg-gradient-to-b from-[#FFF1F2]/85 to-white',
     darkText: 'text-rose-300',
-    darkAccent: 'border-rose-500/35',
-    countLight: 'text-[#C83D4B]',
+    darkAccent: 'border-rose-500/35 border-t-2 border-t-rose-400',
+    countLight: 'text-[#BE123C]',
     countDark: 'text-rose-300',
   },
   recommendation: {
     icon: CheckCircle2,
-    lightText: 'text-[#102F50]',
-    lightAccent: 'border-slate-300/90',
-    darkText: 'text-emerald-300',
-    darkAccent: 'border-emerald-500/35',
-    countLight: 'text-[#102F50]',
-    countDark: 'text-emerald-300',
+    lightText: 'text-[#4338CA]',
+    lightAccent: 'border-[#C7D2FE] border-t-2 border-t-[#6366F1]',
+    lightSurface: 'bg-gradient-to-b from-[#EEF2FF]/85 to-white',
+    darkText: 'text-indigo-300',
+    darkAccent: 'border-indigo-500/35 border-t-2 border-t-indigo-400',
+    countLight: 'text-[#4338CA]',
+    countDark: 'text-indigo-300',
   },
 };
 
+function CategoryMiniViz({ cat, dark }: { cat: IFRRCategory; dark: boolean }) {
+  if (cat === 'insight') {
+    return (
+      <svg viewBox="0 0 48 16" className="w-11 h-4 shrink-0 opacity-85" aria-hidden="true">
+        <polyline
+          fill="none"
+          stroke={dark ? '#38BDF8' : '#0284C7'}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points="2,13 11,9 19,11 28,5 36,7 46,2"
+        />
+      </svg>
+    );
+  }
+  if (cat === 'flag') {
+    const color = dark ? '#FBBF24' : '#D97706';
+    return (
+      <svg viewBox="0 0 36 16" className="w-9 h-4 shrink-0 opacity-85" aria-hidden="true">
+        <rect x="2" y="9" width="4" height="6" rx="1" fill={color} opacity="0.55" />
+        <rect x="9" y="6" width="4" height="9" rx="1" fill={color} opacity="0.7" />
+        <rect x="16" y="10" width="4" height="5" rx="1" fill={color} opacity="0.6" />
+        <rect x="23" y="3" width="4" height="12" rx="1" fill={color} />
+        <rect x="30" y="7" width="4" height="8" rx="1" fill={color} opacity="0.8" />
+      </svg>
+    );
+  }
+  if (cat === 'risk') {
+    return (
+      <svg viewBox="0 0 36 18" className="w-9 h-4 shrink-0 opacity-85" aria-hidden="true">
+        <path d="M4 16 A14 14 0 0 1 32 16" fill="none" stroke={dark ? '#334155' : '#FFE4E6'} strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M4 16 A14 14 0 0 1 25 5" fill="none" stroke={dark ? '#FB7185' : '#E11D48'} strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="18" cy="15" r="2" fill={dark ? '#FDA4AF' : '#9F1239'} />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 36 16" className="w-9 h-4 shrink-0 opacity-85" aria-hidden="true">
+      <circle cx="6" cy="12" r="2" fill={dark ? '#818CF8' : '#6366F1'} opacity="0.5" />
+      <circle cx="16" cy="8" r="2.2" fill={dark ? '#818CF8' : '#6366F1'} opacity="0.75" />
+      <circle cx="28" cy="4" r="2.5" fill={dark ? '#A5B4FC' : '#4338CA'} />
+      <path d="M6 12L16 8L28 4" stroke={dark ? '#818CF8' : '#6366F1'} strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function SeverityLabel({ severity, dark }: { severity: IFRRSeverity; dark: boolean }) {
   const map: Record<IFRRSeverity, { label: string; cls: string; Icon: typeof Info }> = {
-    critical: { label: 'Critical', cls: dark ? 'text-rose-300' : 'text-[#C83D4B]', Icon: ShieldAlert },
-    high: { label: 'High', cls: dark ? 'text-amber-300' : 'text-[#B57C14]', Icon: AlertTriangle },
-    medium: { label: 'Medium', cls: dark ? 'text-sky-300' : 'text-[#1769AA]', Icon: Info },
-    low: { label: 'Low', cls: dark ? 'text-slate-300' : 'text-slate-600', Icon: Info },
-    info: { label: 'Measured', cls: dark ? 'text-emerald-300' : 'text-[#16845B]', Icon: CheckCircle2 },
+    critical: {
+      label: 'Critical',
+      cls: dark
+        ? 'bg-rose-500/15 text-rose-200 border border-rose-400/30'
+        : 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]',
+      Icon: ShieldAlert,
+    },
+    high: {
+      label: 'High',
+      cls: dark
+        ? 'bg-amber-500/15 text-amber-200 border border-amber-400/30'
+        : 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]',
+      Icon: AlertTriangle,
+    },
+    medium: {
+      label: 'Medium',
+      cls: dark
+        ? 'bg-indigo-500/15 text-indigo-200 border border-indigo-400/30'
+        : 'bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]',
+      Icon: Info,
+    },
+    low: {
+      label: 'Low',
+      cls: dark
+        ? 'bg-slate-700/40 text-slate-200 border border-slate-600/40'
+        : 'bg-slate-100 text-slate-600 border border-slate-200',
+      Icon: Info,
+    },
+    info: {
+      label: 'Measured',
+      cls: dark
+        ? 'bg-sky-500/15 text-sky-200 border border-sky-400/30'
+        : 'bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]',
+      Icon: CheckCircle2,
+    },
   };
   const m = map[severity];
   const Icon = m.Icon;
   return (
-    <span className={`inline-flex items-center gap-1 text-[10.5px] font-semibold ${m.cls}`}>
-      <Icon className="w-3 h-3 shrink-0" />
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold leading-none ${m.cls}`}>
+      <Icon className="w-2.5 h-2.5 shrink-0" />
       <span>{m.label}</span>
     </span>
   );
@@ -314,17 +403,17 @@ export function DynamicIfrrPanel({
 
   const containerCls =
     theme === 'dark'
-      ? 'bg-[#0E182B]/95 border-slate-800 text-slate-100'
+      ? 'bg-[#171230]/95 border-[#32245E] text-slate-100'
       : theme === 'teal'
       ? 'bg-[#034742]/95 border-teal-400/30 text-white'
-      : 'bg-white/95 border-slate-200 text-[#102F50]';
+      : 'bg-white border-[#E5E7EB] text-[#1E153B] shadow-[0_1px_2px_rgba(16,24,40,0.04)]';
 
   const cardBg =
     theme === 'dark'
-      ? 'bg-[#121F36] text-slate-100'
+      ? 'bg-[#1E173B] text-slate-100'
       : theme === 'teal'
       ? 'bg-[#055852] text-white'
-      : 'bg-[#F8FAFD] text-[#182536]';
+      : 'text-[#18182E]';
 
   const mutedText =
     theme === 'dark' ? 'text-slate-400' : theme === 'teal' ? 'text-teal-100/75' : 'text-slate-500';
@@ -354,7 +443,7 @@ export function DynamicIfrrPanel({
         {/* Strip Toolbar */}
         <div className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 ${collapsed ? '' : isDark ? 'border-b border-white/10' : 'border-b border-slate-100'}`}>
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className={`text-xs font-bold whitespace-nowrap shrink-0 ${isDark ? 'text-white' : 'text-[#102F50]'}`}>
+            <span className={`text-xs font-bold whitespace-nowrap shrink-0 ${isDark ? 'text-white' : 'text-[#1E153B]'}`}>
               {copy.stripTitle}
             </span>
             <span className={`text-[10.5px] font-medium whitespace-nowrap shrink-0 ${mutedText}`}>
@@ -396,11 +485,11 @@ export function DynamicIfrrPanel({
                     className={`px-2 py-1 text-[10.5px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-500 ${
                       lens === l
                         ? isDark
-                          ? 'bg-[#1769AA] text-white'
-                          : 'bg-white text-[#102F50] shadow-xs'
+                          ? 'bg-[#5B32B0] text-white'
+                          : 'bg-white text-[#1E153B] shadow-xs'
                         : isDark
                         ? 'text-slate-300 hover:text-white'
-                        : 'text-slate-600 hover:text-[#102F50]'
+                        : 'text-slate-600 hover:text-[#1E153B]'
                     }`}
                   >
                     {l === 'business' ? copy.businessLens : copy.agentHealthLens}
@@ -482,7 +571,7 @@ export function DynamicIfrrPanel({
                 </span>
               )}
               {selectedChainId && (
-                <span className={`inline-flex items-center gap-1.5 font-semibold ${isDark ? 'text-sky-300' : 'text-[#1769AA]'}`}>
+                <span className={`inline-flex items-center gap-1.5 font-semibold ${isDark ? 'text-sky-300' : 'text-[#5B32B0]'}`}>
                   <GitBranch className="w-3 h-3" />
                   {copy.chainSelected}: {selectedChainId}
                 </span>
@@ -527,11 +616,13 @@ export function DynamicIfrrPanel({
                   return (
                     <div
                       key={cat}
-                      className={`rounded-lg border p-3 flex flex-col justify-between gap-2 transition-colors ${cardBg} ${
+                      className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 transition-all ${cardBg} ${
+                        !isDark ? meta.lightSurface : ''
+                      } ${
                         hasChainHighlight
                           ? isDark
-                            ? 'ring-2 ring-sky-400 border-sky-400'
-                            : 'ring-2 ring-[#3998E8] border-[#1769AA]'
+                            ? 'ring-2 ring-[#A78BFA] border-[#A78BFA]'
+                            : 'ring-2 ring-[#6D3FD1]/60 border-[#5B32B0]'
                           : isDark
                           ? meta.darkAccent
                           : meta.lightAccent
@@ -542,9 +633,12 @@ export function DynamicIfrrPanel({
                           <Icon className="w-3.5 h-3.5 shrink-0" />
                           <span>{copy.categories[cat]}</span>
                         </div>
-                        <span className={`text-xs font-bold tabular-nums ${isDark ? meta.countDark : meta.countLight}`}>
-                          {items.length}
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <CategoryMiniViz cat={cat} dark={isDark} />
+                          <span className={`text-sm font-bold tabular-nums ${isDark ? meta.countDark : meta.countLight}`}>
+                            {items.length}
+                          </span>
+                        </div>
                       </div>
 
                       {items.length === 0 ? (
@@ -583,7 +677,7 @@ export function DynamicIfrrPanel({
                                     {item.key_metric} · {formatAge(item.data_as_of)}
                                   </span>
                                 </div>
-                                <div className={`text-xs font-semibold leading-snug line-clamp-1 ${isDark ? 'text-white' : 'text-[#102F50]'}`}>
+                                <div className={`text-xs font-semibold leading-snug line-clamp-1 ${isDark ? 'text-white' : 'text-[#1E153B]'}`}>
                                   {item.title}
                                 </div>
                                 <div className={`text-[11px] leading-snug line-clamp-1 ${mutedText}`}>
@@ -601,7 +695,7 @@ export function DynamicIfrrPanel({
                                       openWhyDrawer(item);
                                     }}
                                     className={`inline-flex items-center gap-1 text-[10.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer hover:underline ${
-                                      isDark ? 'text-sky-300' : 'text-[#1769AA]'
+                                      isDark ? 'text-sky-300' : 'text-[#5B32B0]'
                                     }`}
                                   >
                                     <Eye className="w-3 h-3" />
@@ -619,7 +713,7 @@ export function DynamicIfrrPanel({
                           type="button"
                           onClick={() => setExpandedCat((curr) => (curr === cat ? null : cat))}
                           className={`text-left text-[10.5px] font-semibold cursor-pointer hover:underline ${
-                            isDark ? 'text-slate-300' : 'text-[#102F50]'
+                            isDark ? 'text-slate-300' : 'text-[#1E153B]'
                           }`}
                         >
                           {expandedCat === cat ? 'Show less' : `${copy.viewAll} (${items.length})`}
@@ -665,20 +759,20 @@ export function DynamicIfrrPanel({
           onClick={() => setDrawerItem(null)}
         >
           <div
-            className="w-full max-w-lg h-full bg-white text-[#182536] border-l border-slate-200 shadow-xl overflow-y-auto flex flex-col"
+            className="w-full max-w-lg h-full bg-white text-[#18182E] border-l border-slate-200 shadow-xl overflow-y-auto flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Drawer Header */}
             <div className="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-start justify-between gap-3 z-10">
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                  <span className="font-mono font-semibold text-[#102F50]">{drawerItem.rule_id} v{drawerItem.rule_version}</span>
+                  <span className="font-mono font-semibold text-[#1E153B]">{drawerItem.rule_id} v{drawerItem.rule_version}</span>
                   <span>·</span>
                   <span className="capitalize">{drawerItem.category}</span>
                   <span>·</span>
                   <SeverityLabel severity={drawerItem.severity} dark={false} />
                 </div>
-                <h2 className="text-base font-bold text-[#102F50] leading-snug">{drawerItem.title}</h2>
+                <h2 className="text-base font-bold text-[#1E153B] leading-snug">{drawerItem.title}</h2>
                 <div className="text-[11px] text-slate-500 tabular-nums">
                   SYNTHETIC DATA · {copy.dataAsOf} {formatClock(drawerItem.data_as_of)} · Confidence {Math.round(drawerItem.confidence * 100)}%
                 </div>
@@ -730,7 +824,7 @@ export function DynamicIfrrPanel({
                         onToast?.('IFRR item acknowledged.', 'success');
                       })
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#102F50] cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#1E153B] cursor-pointer disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
                     {drawerItem.status === 'acknowledged' ? copy.acknowledged : copy.acknowledge}
@@ -779,7 +873,7 @@ export function DynamicIfrrPanel({
                           onToast?.(`${copy.proposalCreated}: ${res.approvalId}`, 'success');
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#102F50] hover:bg-[#1769AA] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E153B] hover:bg-[#5B32B0] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {drawerItem.proposal_id ? `Proposed (${drawerItem.proposal_id})` : copy.createProposal}
@@ -843,7 +937,7 @@ export function DynamicIfrrPanel({
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="px-3 py-1.5 rounded-md bg-[#1769AA] text-white text-xs font-semibold cursor-pointer"
+                      className="px-3 py-1.5 rounded-md bg-[#5B32B0] text-white text-xs font-semibold cursor-pointer"
                     >
                       Save
                     </button>
@@ -912,7 +1006,7 @@ export function DynamicIfrrPanel({
               {/* Linked Chain */}
               {chainSiblings.length > 1 && (
                 <div className="space-y-2 pt-3 border-t border-slate-100">
-                  <div className="text-xs font-bold text-[#102F50]">{copy.chainTitle}</div>
+                  <div className="text-xs font-bold text-[#1E153B]">{copy.chainTitle}</div>
                   <div className="space-y-1.5">
                     {chainSiblings.map((sib) => (
                       <button
@@ -921,12 +1015,12 @@ export function DynamicIfrrPanel({
                         onClick={() => setDrawerItem(sib)}
                         className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors cursor-pointer ${
                           sib.item_id === drawerItem.item_id
-                            ? 'border-[#1769AA] bg-sky-50/70'
+                            ? 'border-[#5B32B0] bg-sky-50/70'
                             : 'border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold capitalize text-[#102F50]">{sib.category}</span>
+                          <span className="font-semibold capitalize text-[#1E153B]">{sib.category}</span>
                           <span className="text-[10.5px] tabular-nums text-slate-500">{sib.key_metric}</span>
                         </div>
                         <div className="text-slate-600 truncate mt-0.5">{sib.title}</div>
@@ -938,7 +1032,7 @@ export function DynamicIfrrPanel({
 
               {/* Rule & Trigger */}
               <div className="space-y-2 pt-3 border-t border-slate-100">
-                <div className="text-xs font-bold text-[#102F50]">{copy.ruleTitle}</div>
+                <div className="text-xs font-bold text-[#1E153B]">{copy.ruleTitle}</div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                   <dt className="text-slate-500">Rule / Version</dt>
                   <dd className="font-mono font-medium tabular-nums">{drawerItem.rule_id} v{drawerItem.rule_version}</dd>
@@ -959,13 +1053,13 @@ export function DynamicIfrrPanel({
 
               {/* Variables */}
               <div className="space-y-2 pt-3 border-t border-slate-100">
-                <div className="text-xs font-bold text-[#102F50]">Computed Variables</div>
+                <div className="text-xs font-bold text-[#1E153B]">Computed Variables</div>
                 <table className="w-full text-xs">
                   <tbody className="divide-y divide-slate-100">
                     {Object.entries(drawerItem.variables).map(([k, v]) => (
                       <tr key={k}>
                         <td className="py-1.5 font-mono text-slate-500">{k}</td>
-                        <td className="py-1.5 text-right font-mono font-semibold tabular-nums text-[#102F50]">
+                        <td className="py-1.5 text-right font-mono font-semibold tabular-nums text-[#1E153B]">
                           {String(v)}
                         </td>
                       </tr>
@@ -976,12 +1070,12 @@ export function DynamicIfrrPanel({
 
               {/* Evidence Ledger Drill-through */}
               <div className="space-y-2 pt-3 border-t border-slate-100">
-                <div className="text-xs font-bold text-[#102F50]">{copy.evidenceTitle}</div>
+                <div className="text-xs font-bold text-[#1E153B]">{copy.evidenceTitle}</div>
                 <div className="space-y-2">
                   {drawerItem.evidence.map((ev) => (
                     <div key={ev.evidence_id} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs space-y-0.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#102F50]">{ev.label}</span>
+                        <span className="font-semibold text-[#1E153B]">{ev.label}</span>
                         <span className="font-mono text-[10.5px] text-slate-500">{ev.evidence_id}</span>
                       </div>
                       <div className="text-slate-700 font-medium tabular-nums">{ev.value}</div>
@@ -995,7 +1089,7 @@ export function DynamicIfrrPanel({
 
               {/* Timeline */}
               <div className="space-y-2 pt-3 border-t border-slate-100">
-                <div className="text-xs font-bold text-[#102F50]">{copy.timelineTitle}</div>
+                <div className="text-xs font-bold text-[#1E153B]">{copy.timelineTitle}</div>
                 <div className="space-y-1.5 text-xs">
                   {drawerItem.history.map((h) => (
                     <div key={h.id} className="border-b border-slate-100 pb-1.5">

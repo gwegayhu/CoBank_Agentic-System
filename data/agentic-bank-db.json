@@ -2088,8 +2088,11 @@
       "updatedAt": "2026-10-12",
       "author": "Credit Policy Committee",
       "fileType": "PDF",
-      "chunkCount": 48,
-      "content": "Maximum single-borrower exposure must not exceed 25% of total capital. Debt-to-income (DTI) ratio for commercial facilities is capped at 50% without Board credit exception. Minimum collateral coverage ratio stands at 1.25x for real estate and 1.15x for export LC receivables. Loans exceeding 90 days past due transition automatically to Non-Performing (Stage 3) under IFRS 9."
+      "chunkCount": 1,
+      "content": "Maximum single-borrower exposure must not exceed 25% of total capital. Debt-to-income (DTI) ratio for commercial facilities is capped at 50% without Board credit exception. Minimum collateral coverage ratio stands at 1.25x for real estate and 1.15x for export LC receivables. Loans exceeding 90 days past due transition automatically to Non-Performing (Stage 3) under IFRS 9.",
+      "vectorDim": 256,
+      "embeddingModel": "local-tfidf-256",
+      "indexedAt": "2026-12-21T11:54:32.218Z"
     },
     {
       "id": "doc-2",
@@ -2102,8 +2105,11 @@
       "updatedAt": "2026-09-15",
       "author": "National Bank of Ethiopia",
       "fileType": "PDF",
-      "chunkCount": 32,
-      "content": "Official Regulatory Requirement: Commercial banks must maintain net open foreign exchange position within 15% of total capital at close of every business day. Any breach exceeding approved Board sub-limits per currency (such as JPY, EUR, GBP) requires written escalation to the Risk Committee within 2 hours and an NBE corrective action memo within 24 hours."
+      "chunkCount": 1,
+      "content": "Official Regulatory Requirement: Commercial banks must maintain net open foreign exchange position within 15% of total capital at close of every business day. Any breach exceeding approved Board sub-limits per currency (such as JPY, EUR, GBP) requires written escalation to the Risk Committee within 2 hours and an NBE corrective action memo within 24 hours.",
+      "vectorDim": 256,
+      "embeddingModel": "local-tfidf-256",
+      "indexedAt": "2026-12-21T11:54:32.219Z"
     },
     {
       "id": "doc-3",
@@ -2116,8 +2122,11 @@
       "updatedAt": "2026-11-04",
       "author": "Operations Excellence",
       "fileType": "DOCX",
-      "chunkCount": 24,
-      "content": "All automated matching breaks above $5,000 (or ETB 250,000 equivalent) are classified High Priority and require dual maker-checker sign-off before any GL adjustment posting. AI Reconciliation Agents may suggest candidate matches with confidence scores and draft root-cause narratives but must never post silent ledger entries. Escalate unresolved breaks aged > 48 hours to Head of Operations."
+      "chunkCount": 1,
+      "content": "All automated matching breaks above $5,000 (or ETB 250,000 equivalent) are classified High Priority and require dual maker-checker sign-off before any GL adjustment posting. AI Reconciliation Agents may suggest candidate matches with confidence scores and draft root-cause narratives but must never post silent ledger entries. Escalate unresolved breaks aged > 48 hours to Head of Operations.",
+      "vectorDim": 256,
+      "embeddingModel": "local-tfidf-256",
+      "indexedAt": "2026-12-21T11:54:32.220Z"
     },
     {
       "id": "doc-4",
@@ -2130,8 +2139,11 @@
       "updatedAt": "2026-08-29",
       "author": "Financial Crime Unit",
       "fileType": "PDF",
-      "chunkCount": 39,
-      "content": "When network traversal identifies 3 or more hops connecting domestic commercial accounts to tax-haven shell entities or high-risk correspondent hubs, investigators must preserve full graph snapshots, check beneficial ownership registries, and evaluate Suspicious Transaction Report (STR) filing timelines under NBE/AML/14/2025. Restricted to Compliance & Executive roles."
+      "chunkCount": 1,
+      "content": "When network traversal identifies 3 or more hops connecting domestic commercial accounts to tax-haven shell entities or high-risk correspondent hubs, investigators must preserve full graph snapshots, check beneficial ownership registries, and evaluate Suspicious Transaction Report (STR) filing timelines under NBE/AML/14/2025. Restricted to Compliance & Executive roles.",
+      "vectorDim": 256,
+      "embeddingModel": "local-tfidf-256",
+      "indexedAt": "2026-12-21T11:54:32.221Z"
     },
     {
       "id": "doc-5",
@@ -2144,8 +2156,11 @@
       "updatedAt": "2026-02-14",
       "author": "ALCO Committee",
       "fileType": "PDF",
-      "chunkCount": 29,
-      "content": "Triggers activate if Liquidity Coverage Ratio (LCR) falls below 105% or intraday RTGS buffer drops under 85% of average daily clearing obligation. Stage 1 remediation activates automated subsidiary sweeps and suspends discretionary repo lending. Stage 2 convenes emergency ALCO with NBE liquidity facility readiness."
+      "chunkCount": 1,
+      "content": "Triggers activate if Liquidity Coverage Ratio (LCR) falls below 105% or intraday RTGS buffer drops under 85% of average daily clearing obligation. Stage 1 remediation activates automated subsidiary sweeps and suspends discretionary repo lending. Stage 2 convenes emergency ALCO with NBE liquidity facility readiness.",
+      "vectorDim": 256,
+      "embeddingModel": "local-tfidf-256",
+      "indexedAt": "2026-12-21T11:54:32.221Z"
     }
   ],
   "connectors": [
@@ -2229,7 +2244,7 @@
     {
       "id": "operations",
       "name": "Operations Intelligence",
-      "category": "Domain 01",
+      "category": "Module 01",
       "enabled": true,
       "tier": "Core",
       "activeAgents": 3,
@@ -2238,7 +2253,7 @@
     {
       "id": "financial",
       "name": "Financial Intelligence",
-      "category": "Domain 02",
+      "category": "Module 02",
       "enabled": true,
       "tier": "Core",
       "activeAgents": 2,
@@ -2247,7 +2262,7 @@
     {
       "id": "risk",
       "name": "Risk Intelligence",
-      "category": "Domain 03",
+      "category": "Module 03",
       "enabled": true,
       "tier": "Enterprise",
       "activeAgents": 2,
@@ -2256,7 +2271,7 @@
     {
       "id": "fraud",
       "name": "Fraud & Financial Crime",
-      "category": "Domain 04",
+      "category": "Module 04",
       "enabled": true,
       "tier": "Enterprise",
       "activeAgents": 2,
@@ -2265,7 +2280,7 @@
     {
       "id": "customer",
       "name": "Customer Intelligence",
-      "category": "Domain 05",
+      "category": "Module 05",
       "enabled": true,
       "tier": "Enterprise",
       "activeAgents": 1,
@@ -2274,7 +2289,7 @@
     {
       "id": "credit",
       "name": "Credit Intelligence",
-      "category": "Domain 06",
+      "category": "Module 06",
       "enabled": true,
       "tier": "Enterprise",
       "activeAgents": 1,
@@ -2283,7 +2298,7 @@
     {
       "id": "treasury",
       "name": "Treasury Intelligence",
-      "category": "Domain 07",
+      "category": "Module 07",
       "enabled": true,
       "tier": "Enterprise",
       "activeAgents": 1,
@@ -2292,7 +2307,7 @@
     {
       "id": "regulatory",
       "name": "Regulatory Intelligence",
-      "category": "Domain 08",
+      "category": "Module 08",
       "enabled": true,
       "tier": "Enterprise",
       "activeAgents": 1,
@@ -2301,7 +2316,7 @@
     {
       "id": "knowledge",
       "name": "Knowledge Intelligence",
-      "category": "Domain 09",
+      "category": "Module 09",
       "enabled": true,
       "tier": "Core",
       "activeAgents": 2,
@@ -2310,7 +2325,7 @@
     {
       "id": "strategic",
       "name": "Strategic Intelligence",
-      "category": "Domain 10",
+      "category": "Module 10",
       "enabled": true,
       "tier": "Add-on",
       "activeAgents": 1,
@@ -2327,6 +2342,71 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "aud-1797854072414-683",
+      "timestamp": "2026-12-21 11:54:32",
+      "actor": "Sara Alemu",
+      "role": "Executive (CEO Office)",
+      "action": "KNOWLEDGE_DOC_DELETED",
+      "domain": "Knowledge RAG",
+      "target": "smoke test policy",
+      "outcome": "Success",
+      "detail": "Removed document and 1 stored vector chunk(s).",
+      "prevHash": "3926edbadea371ca2c96fa3e",
+      "hash": "e20110b021e33f947afc0e25"
+    },
+    {
+      "id": "aud-1797854072245-407",
+      "timestamp": "2026-12-21 11:54:32",
+      "actor": "Sara Alemu",
+      "role": "Executive (CEO Office)",
+      "action": "KNOWLEDGE_FILE_VECTORIZED",
+      "domain": "Knowledge RAG",
+      "target": "smoke test policy",
+      "outcome": "Success",
+      "detail": "Uploaded smoke_test_policy.txt (TXT), chunked (1 chunks), vectorized (256d local-tfidf-256), and stored.",
+      "prevHash": "cf811b4fd0c8df530afb7145",
+      "hash": "3926edbadea371ca2c96fa3e"
+    },
+    {
+      "id": "aud-1797854072158-434",
+      "timestamp": "2026-12-21 11:54:32",
+      "actor": "Sara Alemu",
+      "role": "Executive (CEO Office)",
+      "action": "SESSION_STARTED",
+      "domain": "IAM",
+      "target": "Agentic Bank Console",
+      "outcome": "Success",
+      "detail": "Signed in via demonstration workspace role (Executive (CEO Office)).",
+      "prevHash": "f3f0702e2ae12508aa8e687b",
+      "hash": "cf811b4fd0c8df530afb7145"
+    },
+    {
+      "id": "aud-1797849787578-890",
+      "timestamp": "2026-12-21 10:43:07",
+      "actor": "Yohannes Tesfaye",
+      "role": "Platform Administrator",
+      "action": "SESSION_STARTED",
+      "domain": "IAM",
+      "target": "Agentic Bank Console",
+      "outcome": "Success",
+      "detail": "Signed in via demonstration workspace role (Platform Administrator).",
+      "prevHash": "afa8b3698e185fb3b13dae10",
+      "hash": "f3f0702e2ae12508aa8e687b"
+    },
+    {
+      "id": "aud-1797849699514-380",
+      "timestamp": "2026-12-21 10:41:39",
+      "actor": "Sara Alemu",
+      "role": "Executive (CEO Office)",
+      "action": "SESSION_STARTED",
+      "domain": "IAM",
+      "target": "Agentic Bank Console",
+      "outcome": "Success",
+      "detail": "Signed in via demonstration workspace role (Executive (CEO Office)).",
+      "prevHash": "e4c9ab076be1a4997f13f42a",
+      "hash": "afa8b3698e185fb3b13dae10"
+    },
     {
       "id": "aud-1797839369474-319",
       "timestamp": "2026-12-21 07:49:29",

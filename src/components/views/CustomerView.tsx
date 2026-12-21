@@ -14,6 +14,7 @@ import {
 import { apiFetch } from '../../lib/api';
 import type { PlatformSnapshot, RmSafetyBriefResponse } from '../../types/banking';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
   const { customers } = snapshot;
@@ -63,43 +64,42 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
     lvl === 5 ? '#E11D48' : lvl === 4 ? '#F97316' : lvl === 3 ? '#FACC15' : lvl === 2 ? '#2DD4BF' : '#38BDF8';
 
   return (
-    <div className="rounded-2xl bg-[#045C56] text-white p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-teal-400/30 pb-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Bank Customer Segmentation &amp; 360 Analytics</h1>
-          <p className="text-xs text-teal-100/80 mt-0.5">
-            Behavioral distribution, relationship tenure, risk weighting, and AI-guided next-best offers
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {customers.records[0] && (
-            <button
-              type="button"
-              onClick={() => {
-                const first = customers.records[0];
-                setSelected(first);
-                loadSafetyBrief(first);
-              }}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-teal-300/40 bg-[#076D66] hover:bg-[#088279] px-3 py-2 text-xs font-semibold text-white cursor-pointer"
+    <div className="rounded-xl bg-[#1B1438] text-white p-4 sm:p-5 space-y-4">
+      <PageHeader
+        variant="hero"
+        title="Bank Customer Segmentation & 360 Analytics"
+        subtitle="Behavioral distribution, relationship tenure, risk weighting, and AI-guided next-best offers"
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2">
+            {customers.records[0] && (
+              <button
+                type="button"
+                onClick={() => {
+                  const first = customers.records[0];
+                  setSelected(first);
+                  loadSafetyBrief(first);
+                }}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 backdrop-blur-xs px-3 py-2 text-xs font-semibold text-white cursor-pointer transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                RM Safety Brief (5.5)
+              </button>
+            )}
+            <select
+              value={segment}
+              onChange={(e) => setSegment(e.target.value)}
+              className="text-xs bg-white/10 border border-white/25 backdrop-blur-xs rounded-lg px-3 py-2 text-white focus:outline-none cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              RM Safety Brief (5.5)
-            </button>
-          )}
-          <select
-            value={segment}
-            onChange={(e) => setSegment(e.target.value)}
-            className="text-xs bg-[#034440] border border-teal-300/40 rounded-lg px-3 py-2 text-white focus:outline-none cursor-pointer"
-          >
-            <option value="All">All Banking Types</option>
-            <option value="Corporate">Corporate</option>
-            <option value="Commercial">Commercial</option>
-            <option value="SME">SME</option>
-          </select>
-        </div>
-      </div>
+              <option value="All" className="text-slate-900">All Banking Types</option>
+              <option value="Corporate" className="text-slate-900">Corporate</option>
+              <option value="Commercial" className="text-slate-900">Commercial</option>
+              <option value="SME" className="text-slate-900">SME</option>
+            </select>
+          </div>
+        }
+      />
 
-      <DynamicIfrrPanel domain="customer" theme="teal" scope={{ segment }} />
+      <DynamicIfrrPanel domain="customer" theme="dark" scope={{ segment }} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left Vertical KPI Stack matching mockup */}
@@ -111,9 +111,9 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
             { label: 'Total Loans', value: `ETB ${customers.totalLoansM}M` },
             { label: 'Total Fees', value: `ETB ${customers.totalFeesM}M` },
           ].map((k) => (
-            <div key={k.label} className="bg-[#076D66] border border-teal-300/20 rounded-xl p-3 text-center">
+            <div key={k.label} className="bg-[#271B4E] border border-[#3B2A6B]/80 rounded-xl p-3 text-center">
               <div className="text-lg font-bold tabular-nums">{k.value}</div>
-              <div className="text-[11px] text-teal-100/80 mt-0.5">{k.label}</div>
+              <div className="text-[11px] text-[#DDD6FE]/85 mt-0.5">{k.label}</div>
             </div>
           ))}
         </div>
@@ -121,7 +121,7 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
         {/* Center Charts & Data Grid */}
         <div className="lg:col-span-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-[#076D66] border border-teal-300/20 rounded-xl p-3.5">
+            <div className="bg-[#271B4E] border border-[#3B2A6B]/80 rounded-xl p-3.5">
               <h2 className="text-xs font-semibold text-teal-50 mb-2">Customers by Income Band</h2>
               <div className="h-36">
                 <ResponsiveContainer width="100%" height="100%">
@@ -131,7 +131,7 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
                         <Cell key={b.name} fill={b.color} />
                       ))}
                     </Pie>
-                    <Tooltip contentStyle={{ background: '#034440', border: '1px solid #2DD4BF', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: '#140D2A', border: '1px solid #2DD4BF', fontSize: 11 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -142,7 +142,7 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
               </div>
             </div>
 
-            <div className="bg-[#076D66] border border-teal-300/20 rounded-xl p-3.5">
+            <div className="bg-[#271B4E] border border-[#3B2A6B]/80 rounded-xl p-3.5">
               <h2 className="text-xs font-semibold text-teal-50 mb-2">Relationship Time Frame</h2>
               <div className="h-36">
                 <ResponsiveContainer width="100%" height="100%">
@@ -152,7 +152,7 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
                         <Cell key={b.name} fill={b.color} />
                       ))}
                     </Pie>
-                    <Tooltip contentStyle={{ background: '#034440', border: '1px solid #2DD4BF', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: '#140D2A', border: '1px solid #2DD4BF', fontSize: 11 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -165,28 +165,28 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-[#076D66] border border-teal-300/20 rounded-xl p-3.5">
+            <div className="bg-[#271B4E] border border-[#3B2A6B]/80 rounded-xl p-3.5">
               <h2 className="text-xs font-semibold text-teal-50 mb-2">Customers by City Hub</h2>
               <div className="h-44">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={customers.byCity} layout="vertical" margin={{ left: 6, right: 12 }}>
                     <XAxis type="number" hide />
                     <YAxis type="category" dataKey="city" tick={{ fontSize: 10.5, fill: '#E6FFFA' }} width={76} />
-                    <Tooltip contentStyle={{ background: '#034440', border: '1px solid #2DD4BF', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: '#140D2A', border: '1px solid #2DD4BF', fontSize: 11 }} />
                     <Bar dataKey="count" fill="#C7E2C5" radius={[0, 4, 4, 0]} barSize={13} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="bg-[#076D66] border border-teal-300/20 rounded-xl p-3.5">
+            <div className="bg-[#271B4E] border border-[#3B2A6B]/80 rounded-xl p-3.5">
               <h2 className="text-xs font-semibold text-teal-50 mb-2">Banking Segment Split</h2>
               <div className="h-44">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={customers.bySegmentGender} layout="vertical" margin={{ left: 6, right: 12 }}>
                     <XAxis type="number" hide />
                     <YAxis type="category" dataKey="segment" tick={{ fontSize: 10.5, fill: '#E6FFFA' }} width={78} />
-                    <Tooltip contentStyle={{ background: '#034440', border: '1px solid #2DD4BF', fontSize: 11 }} />
+                    <Tooltip contentStyle={{ background: '#140D2A', border: '1px solid #2DD4BF', fontSize: 11 }} />
                     <Bar dataKey="female" stackId="a" name="Female" fill="#CCFBF1" barSize={14} />
                     <Bar dataKey="male" stackId="a" name="Male" fill="#14B8A6" barSize={14} radius={[0, 4, 4, 0]} />
                   </BarChart>
@@ -195,10 +195,10 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
             </div>
           </div>
 
-          <div className="bg-[#034440] border border-teal-300/20 rounded-xl p-3 overflow-x-auto">
+          <div className="bg-[#140D2A] border border-[#3B2A6B]/80 rounded-xl p-3 overflow-x-auto">
             <h2 className="text-xs font-semibold text-teal-50 mb-2">Customer 360 Relationships (Click row for summary)</h2>
             <table className="w-full text-[11px]">
-              <thead className="text-teal-200 border-b border-teal-500/40">
+              <thead className="text-[#C4B5FD] border-b border-teal-500/40">
                 <tr>
                   <th className="py-1.5 text-left">ID</th>
                   <th className="py-1.5 text-left">Customer</th>
@@ -218,7 +218,7 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
                     }}
                     className="hover:bg-teal-700/40 cursor-pointer transition-colors"
                   >
-                    <td className="py-2 font-mono text-teal-200">{c.id}</td>
+                    <td className="py-2 font-mono text-[#C4B5FD]">{c.id}</td>
                     <td className="py-2 font-semibold text-white">{c.name}</td>
                     <td className="py-2 text-right tabular-nums">{(c.totalDeposits / 1_000_000).toFixed(1)}M</td>
                     <td className="py-2 text-right tabular-nums">{(c.totalLoans / 1_000_000).toFixed(1)}M</td>
@@ -233,22 +233,22 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
         {/* Right Risk Level + Schematic Regional Float Map */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="bg-[#076D66] border border-teal-300/20 rounded-xl p-3.5">
+          <div className="bg-[#271B4E] border border-[#3B2A6B]/80 rounded-xl p-3.5">
             <h2 className="text-xs font-semibold text-teal-50 mb-2">Risk Level — Customer Count</h2>
             <div className="h-44">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={customers.byRiskLevel} layout="vertical" margin={{ left: 8, right: 12 }}>
                   <XAxis type="number" hide />
                   <YAxis type="category" dataKey="level" tick={{ fontSize: 10, fill: '#E6FFFA' }} width={96} />
-                  <Tooltip contentStyle={{ background: '#034440', border: '1px solid #2DD4BF', fontSize: 11 }} />
+                  <Tooltip contentStyle={{ background: '#140D2A', border: '1px solid #2DD4BF', fontSize: 11 }} />
                   <Bar dataKey="count" fill="#2DD4BF" radius={[0, 4, 4, 0]} barSize={16} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl p-3.5 text-[#182536]">
-            <h2 className="text-xs font-bold text-[#102F50] mb-2">Total Float Distribution Map (Regional Hubs)</h2>
+          <div className="bg-white rounded-xl p-3.5 text-[#18182E]">
+            <h2 className="text-xs font-bold text-[#1E153B] mb-2">Total Float Distribution Map (Regional Hubs)</h2>
             <svg viewBox="0 0 340 240" className="w-full h-56 rounded-lg bg-[#F1F5F9]">
               {/* Simplified schematic outline */}
               <path
@@ -296,11 +296,11 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
       {/* Customer 360 Quick Drawer Modal + RM Safety Brief (§5.5) */}
       {selected && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-end p-0 sm:p-4">
-          <div className="bg-white text-[#182536] w-full max-w-lg max-h-[92vh] overflow-y-auto h-full sm:h-auto sm:rounded-2xl shadow-xl p-5 space-y-4">
+          <div className="bg-white text-[#18182E] w-full max-w-lg max-h-[92vh] overflow-y-auto h-full sm:h-auto sm:rounded-xl shadow-xl p-5 space-y-4">
             <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
                 <div className="text-xs font-mono text-slate-500">{selected.id} · {selected.segment}</div>
-                <h3 className="text-lg font-bold text-[#102F50]">{selected.name}</h3>
+                <h3 className="text-lg font-bold text-[#1E153B]">{selected.name}</h3>
               </div>
               <button type="button" onClick={() => setSelected(null)} className="p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
                 <X className="w-4 h-4" />
@@ -313,16 +313,16 @@ export function CustomerView({ snapshot }: { snapshot: PlatformSnapshot }) {
               <div className="p-3 rounded-xl bg-slate-50"><span className="text-slate-500 block">Active Products</span><span className="text-base font-bold tabular-nums">{selected.products}</span></div>
             </div>
             <div className="p-3.5 rounded-xl bg-[#EEF5FF] border border-[#BFD8F6] text-xs">
-              <div className="font-semibold text-[#102F50] mb-1">Recommended Relationship Action</div>
+              <div className="font-semibold text-[#1E153B] mb-1">Recommended Relationship Action</div>
               <p className="text-slate-700">{selected.recommendedAction}</p>
             </div>
 
             {/* §5.5 RM Pre-Meeting Safety Brief */}
             <div className="border-t border-slate-200 pt-4 space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <h4 className="font-bold text-[#045C56]">RM Pre-Meeting Safety Brief (§5.5)</h4>
+                <h4 className="font-bold text-[#1B1438]">RM Pre-Meeting Safety Brief (§5.5)</h4>
                 {safetyBrief && (
-                  <span className="font-bold tabular-nums text-[#045C56]">Health Score: {safetyBrief.relationshipHealth.score}/100</span>
+                  <span className="font-bold tabular-nums text-[#1B1438]">Health Score: {safetyBrief.relationshipHealth.score}/100</span>
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

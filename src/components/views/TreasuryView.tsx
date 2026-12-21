@@ -17,6 +17,7 @@ import {
 import type { LiquidityLadderResponse, PlatformSnapshot } from '../../types/banking';
 import { apiFetch } from '../../lib/api';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
   const { treasury } = snapshot;
@@ -46,18 +47,17 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Treasury Dashboard</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time liquidity, Nostro cash pooling, 7-day forecast confidence, and FX exposure monitoring
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-slate-600">
-          <span className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-medium">USD Equivalent</span>
-          <span className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 font-medium tabular-nums">Dec 20, 2026</span>
-        </div>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Treasury Dashboard"
+        subtitle="Real-time liquidity, Nostro cash pooling, 7-day forecast confidence, and FX exposure monitoring"
+        rightSlot={
+          <div className="flex items-center gap-2 text-xs text-white">
+            <span className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 backdrop-blur-xs font-medium">USD Equivalent</span>
+            <span className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 backdrop-blur-xs font-medium tabular-nums">Dec 20, 2026</span>
+          </div>
+        }
+      />
 
       <DynamicIfrrPanel domain="treasury" scope={{ stress: String(stressPct) }} />
 
@@ -66,13 +66,13 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
         {kpis.map((k) => {
           const Icon = k.icon;
           return (
-            <div key={k.label} className="bg-white rounded-2xl border border-slate-200 p-4 flex items-start gap-3">
+            <div key={k.label} className="bg-white rounded-xl border border-slate-200 p-4 flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-[#F1EEFF] text-[#6338F0] flex items-center justify-center shrink-0">
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">
                 <div className="text-[11px] font-medium text-slate-500">{k.label}</div>
-                <div className="text-2xl font-bold text-[#102F50] tabular-nums tracking-tight leading-tight mt-0.5">{k.value}</div>
+                <div className="text-2xl font-bold text-[#1E153B] tabular-nums tracking-tight leading-tight mt-0.5">{k.value}</div>
                 <div className="text-[11px] text-slate-500 mt-1">{k.sub}</div>
                 <div className="text-[11px] font-medium text-[#16845B] mt-1">{k.delta}</div>
               </div>
@@ -83,8 +83,8 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
       {/* Row 2: Currency Donut + Cash Forecast + Top Entities */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Global Cash Position by Currency</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Global Cash Position by Currency</h2>
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <div className="relative w-36 h-36 shrink-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -98,7 +98,7 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-base font-bold text-[#102F50] tabular-nums">${treasury.globalCashUSD}B</span>
+                <span className="text-base font-bold text-[#1E153B] tabular-nums">${treasury.globalCashUSD}B</span>
                 <span className="text-[10px] text-slate-500">Total</span>
               </div>
             </div>
@@ -117,8 +117,8 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Cash Forecast (Next 7 Days)</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Cash Forecast (Next 7 Days)</h2>
           <div className="h-[190px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={treasury.cashForecast} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
@@ -134,18 +134,18 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Top Entities by Cash Balance</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Top Entities by Cash Balance</h2>
           <div className="space-y-3 text-xs">
             {treasury.topEntities.map((e) => (
               <div key={e.name}>
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="font-medium text-slate-800 truncate">{e.name}</span>
                   <span className="text-slate-400 text-[11px]">{e.currency}</span>
-                  <span className="font-bold text-[#102F50] tabular-nums">${e.balanceUSD}M</span>
+                  <span className="font-bold text-[#1E153B] tabular-nums">${e.balanceUSD}M</span>
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full bg-gradient-to-r from-[#6338F0] to-[#3998E8]" style={{ width: `${e.share}%` }} />
+                  <div className="h-full rounded-full bg-gradient-to-r from-[#6338F0] to-[#7C4DFF]" style={{ width: `${e.share}%` }} />
                 </div>
               </div>
             ))}
@@ -155,21 +155,21 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
       {/* Row 3: Countries + Sweep & Pooling + FX Exposure */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Cash Position by Corridor</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Cash Position by Corridor</h2>
           <div className="divide-y divide-slate-100 text-xs">
             {treasury.countries.map((c) => (
               <div key={c.country} className="py-2 flex items-center justify-between gap-2">
                 <span className="font-medium text-slate-700 truncate">{c.country}</span>
-                <span className="tabular-nums font-semibold text-[#102F50]">${c.balanceUSD.toFixed(2)}B</span>
+                <span className="tabular-nums font-semibold text-[#1E153B]">${c.balanceUSD.toFixed(2)}B</span>
                 <span className="tabular-nums text-slate-500 w-10 text-right">{c.share}%</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between">
-          <h2 className="text-sm font-bold text-[#102F50] mb-2">Sweep &amp; Pooling Overview</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-2">Sweep &amp; Pooling Overview</h2>
           <div className="flex items-center gap-5 my-2">
             <div className="relative w-28 h-28 shrink-0">
               <svg viewBox="0 0 110 110" className="w-full h-full -rotate-90">
@@ -177,7 +177,7 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
                 <circle cx="55" cy="55" r={utilRadius} fill="none" stroke="#6338F0" strokeWidth="10" strokeLinecap="round" strokeDasharray={utilCirc} strokeDashoffset={utilOffset} />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xl font-bold text-[#102F50] tabular-nums">87%</span>
+                <span className="text-xl font-bold text-[#1E153B] tabular-nums">87%</span>
                 <span className="text-[10px] text-slate-500">Utilization</span>
               </div>
             </div>
@@ -194,8 +194,8 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">FX Exposure Summary</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">FX Exposure Summary</h2>
           <div className="divide-y divide-slate-100 text-xs">
             {treasury.fxExposure.map((fx) => {
               const sData = fx.trend.map((v, i) => ({ i, v }));
@@ -205,7 +205,7 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
                     <span className="font-semibold text-slate-800">{fx.currency}</span>
                     {fx.breached && <span className="ml-1.5 text-[10px] font-semibold text-[#C83D4B]">Limit 112%</span>}
                   </div>
-                  <span className="tabular-nums font-semibold text-[#102F50]">${fx.exposureUSD}M</span>
+                  <span className="tabular-nums font-semibold text-[#1E153B]">${fx.exposureUSD}M</span>
                   <span className="tabular-nums text-slate-500 w-10 text-right">{fx.share}%</span>
                   <div className="w-16 h-6 shrink-0">
                     <ResponsiveContainer width="100%" height="100%">
@@ -223,8 +223,8 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
       {/* Row 4: Recent Transfers + Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 overflow-x-auto">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Recent Treasury Transfers</h2>
+        <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 overflow-x-auto">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Recent Treasury Transfers</h2>
           <table className="w-full text-xs text-left">
             <thead className="text-slate-500 border-b border-slate-200">
               <tr>
@@ -243,7 +243,7 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
                   <td className="py-2.5 pr-3 font-medium text-slate-800">{tr.entity}</td>
                   <td className="py-2.5 pr-3 text-slate-600">{tr.type}</td>
                   <td className="py-2.5 pr-3 font-mono text-slate-600">{tr.currency}</td>
-                  <td className="py-2.5 pr-3 text-right font-semibold tabular-nums text-[#102F50]">{tr.amount}</td>
+                  <td className="py-2.5 pr-3 text-right font-semibold tabular-nums text-[#1E153B]">{tr.amount}</td>
                   <td className="py-2.5 text-right text-[#16845B] font-medium">{tr.status}</td>
                 </tr>
               ))}
@@ -251,18 +251,18 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </table>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Treasury Alerts</h2>
+        <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Treasury Alerts</h2>
           <div className="space-y-3">
             {treasury.alerts.map((al, i) => {
               const Icon = al.severity === 'danger' ? AlertTriangle : al.severity === 'warning' ? AlertTriangle : Info;
-              const cls = al.severity === 'danger' ? 'text-[#C83D4B]' : al.severity === 'warning' ? 'text-[#D99A25]' : 'text-[#1769AA]';
+              const cls = al.severity === 'danger' ? 'text-[#C83D4B]' : al.severity === 'warning' ? 'text-[#D99A25]' : 'text-[#5B32B0]';
               return (
                 <div key={i} className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100 last:border-0 last:pb-0">
                   <div className="flex items-start gap-2.5">
                     <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${cls}`} />
                     <div>
-                      <div className="text-xs font-semibold text-[#182536]">{al.title}</div>
+                      <div className="text-xs font-semibold text-[#18182E]">{al.title}</div>
                       <div className="text-[11px] text-slate-500 mt-0.5">{al.detail}</div>
                     </div>
                   </div>
@@ -275,17 +275,17 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
       </div>
 
       {/* Row 5: Multi-Horizon Liquidity Forecast Ladder (Volume 3) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
+      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-3">
           <div>
-            <h2 className="text-sm font-bold text-[#102F50]">Multi-Horizon Liquidity Ladder (Intraday · T+7 · T+30 · T+90)</h2>
+            <h2 className="text-sm font-bold text-[#1E153B]">Multi-Horizon Liquidity Ladder (Intraday · T+7 · T+30 · T+90)</h2>
             <p className="text-xs text-slate-500">
               P10 / P50 / P90 cash trajectory under deposit outflow stress (publishes <span className="font-mono">liquidity.warning</span> signal if stressed LCR &lt; 105%)
             </p>
           </div>
           <div className="flex items-center gap-4">
             <label className="text-xs font-medium text-slate-600 flex items-center gap-2">
-              Outflow Stress: <span className="font-bold tabular-nums text-[#102F50] w-9">{stressPct}%</span>
+              Outflow Stress: <span className="font-bold tabular-nums text-[#1E153B] w-9">{stressPct}%</span>
               <input
                 type="range"
                 min={0}
@@ -320,7 +320,7 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
                   <Tooltip formatter={(val) => [`$${val}B`, '']} />
                   <Area type="monotone" dataKey="p90" name="P90 Upside" stroke="transparent" fill="#6338F0" fillOpacity={0.12} />
                   <Line type="monotone" dataKey="p10" name="P10 Stress" stroke="#C83D4B" strokeDasharray="4 4" strokeWidth={1.6} dot={false} />
-                  <Line type="monotone" dataKey="p50" name="P50 Expected" stroke="#102F50" strokeWidth={2.4} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="p50" name="P50 Expected" stroke="#1E153B" strokeWidth={2.4} dot={{ r: 3 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -328,7 +328,7 @@ export function TreasuryView({ snapshot }: { snapshot: PlatformSnapshot }) {
               <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Quantified Mitigation Options (Maker-Checker)</div>
               {ladder.mitigation_options.map((m) => (
                 <div key={m.action} className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
-                  <div className="font-semibold text-[#102F50]">{m.action}</div>
+                  <div className="font-semibold text-[#1E153B]">{m.action}</div>
                   <div className="mt-1 flex items-center justify-between text-[11px] text-slate-600">
                     <span className="font-bold text-[#16845B]">{m.impact_lcr} LCR</span>
                     <span>Cost: {m.cost_bps}</span>

@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import type { PlatformSnapshot } from '../../types/banking';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
   const { risk } = snapshot;
@@ -24,25 +25,24 @@ export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Enterprise Risk Management (ERM) Dashboard</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Credit rating distribution, sovereign &amp; corridor exposures, operational loss shifts (2025 vs 2026), LCR &amp; NSFR
-          </p>
-        </div>
-        <div className="flex items-center gap-4 text-xs text-slate-600">
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-[#A8A29E]" />2025</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-[#4D9E52]" />2026</span>
-        </div>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Enterprise Risk Management (ERM) Dashboard"
+        subtitle="Credit rating distribution, sovereign & corridor exposures, operational loss shifts (2025 vs 2026), LCR & NSFR"
+        rightSlot={
+          <div className="flex items-center gap-4 text-xs text-white px-3.5 py-2 rounded-lg bg-white/10 border border-white/20 backdrop-blur-xs">
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-[#A8A29E]" />2025</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-xs bg-[#4D9E52]" />2026</span>
+          </div>
+        }
+      />
 
       <DynamicIfrrPanel domain="risk" />
 
       {/* Top Row: Exposure by Rating + Sovereign Corridors + OpRisk Loss */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Exposure by Rating (Median Line)</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Exposure by Rating (Median Line)</h2>
           <div className="h-[290px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={risk.exposureByRating} layout="vertical" margin={{ top: 0, right: 16, left: 6, bottom: 0 }}>
@@ -61,12 +61,12 @@ export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between">
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
           <div>
-            <h2 className="text-sm font-bold text-[#102F50] mb-3">Exposure to Gov&apos;t &amp; Central Banks</h2>
+            <h2 className="text-sm font-bold text-[#1E153B] mb-3">Exposure to Gov&apos;t &amp; Central Banks</h2>
             <div className="grid grid-cols-2 gap-2.5">
               {risk.sovereignExposure.map((s) => {
-                const intensity = s.exposureM > 10000 ? 'bg-[#C83D4B]/90 text-white' : s.exposureM > 5000 ? 'bg-[#3B6E9C] text-white' : 'bg-[#6495B8]/25 text-[#102F50]';
+                const intensity = s.exposureM > 10000 ? 'bg-[#C83D4B]/90 text-white' : s.exposureM > 5000 ? 'bg-[#3B6E9C] text-white' : 'bg-[#6495B8]/25 text-[#1E153B]';
                 return (
                   <div key={s.code} className={`rounded-xl p-3 border border-slate-200/50 ${intensity}`}>
                     <div className="flex items-center justify-between text-[11px] opacity-90">
@@ -87,8 +87,8 @@ export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </p>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Operational Risk % of Loss Amounts</h2>
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Operational Risk % of Loss Amounts</h2>
           <div className="h-[290px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={risk.opRiskLoss} layout="vertical" margin={{ top: 0, right: 14, left: 6, bottom: 0 }}>
@@ -106,8 +106,8 @@ export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
       {/* Bottom Row: Liquidity & Collateral + Trading Book + Credit Risk Bubbles + LCR/NSFR */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-2">Liquidity &amp; Collateral</h2>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-2">Liquidity &amp; Collateral</h2>
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={risk.liquidityCollateral} margin={{ top: 8, right: 6, left: -22, bottom: 0 }}>
@@ -121,8 +121,8 @@ export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-2">Trading Book Exposure</h2>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-2">Trading Book Exposure</h2>
           <div className="h-44 flex items-center">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -145,12 +145,12 @@ export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-2">Credit Risk Exposure Mix</h2>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-2">Credit Risk Exposure Mix</h2>
           <svg viewBox="0 0 260 175" className="w-full h-44">
             <circle cx="145" cy="78" r="64" fill="#C7D9F2" stroke="#4D789C" strokeWidth="1.5" />
-            <text x="145" y="72" textAnchor="middle" className="fill-[#102F50] text-[11px] font-semibold">Loans to Customers</text>
-            <text x="145" y="90" textAnchor="middle" className="fill-[#102F50] text-[13px] font-bold">71.26%</text>
+            <text x="145" y="72" textAnchor="middle" className="fill-[#1E153B] text-[11px] font-semibold">Loans to Customers</text>
+            <text x="145" y="90" textAnchor="middle" className="fill-[#1E153B] text-[13px] font-bold">71.26%</text>
 
             <circle cx="72" cy="128" r="38" fill="#FBE4CE" stroke="#C07E4E" strokeWidth="1.5" />
             <text x="72" y="124" textAnchor="middle" className="fill-[#78350F] text-[10px] font-semibold">Balances</text>
@@ -161,8 +161,8 @@ export function RiskView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </svg>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-2">Liquidity Ratios (LCR &amp; NSFR)</h2>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-2">Liquidity Ratios (LCR &amp; NSFR)</h2>
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart

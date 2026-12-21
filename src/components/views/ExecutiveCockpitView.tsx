@@ -36,6 +36,7 @@ import {
 } from 'recharts';
 import type { NavRoute, PlatformSnapshot } from '../../types/banking';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 interface Props {
   snapshot: PlatformSnapshot;
@@ -61,7 +62,7 @@ const DOMAIN_TILES: {
   iconBg: string;
   icon: typeof Cog;
 }[] = [
-  { id: 'operations', label: 'Operations Intelligence', bg: 'bg-[#EEF5FF]', iconBg: 'text-[#1D63D0]', icon: Cog },
+  { id: 'operations', label: 'Operations Intelligence', bg: 'bg-[#EEF5FF]', iconBg: 'text-[#6D3FD1]', icon: Cog },
   { id: 'financial', label: 'Financial Intelligence', bg: 'bg-[#ECFDF5]', iconBg: 'text-[#16845B]', icon: LineChartIcon },
   { id: 'risk', label: 'Risk Intelligence', bg: 'bg-[#FFF5EC]', iconBg: 'text-[#EA580C]', icon: Shield },
   { id: 'fraud', label: 'Fraud & Financial Crime', bg: 'bg-[#FFF1F2]', iconBg: 'text-[#C83D4B]', icon: ShieldAlert },
@@ -93,7 +94,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
       delta: '8.2% vs last month',
       positive: true,
       icon: Database,
-      iconClass: 'bg-blue-100 text-[#1D63D0]',
+      iconClass: 'bg-blue-100 text-[#6D3FD1]',
       stroke: '#2563EB',
       points: [24, 30, 28, 38, 34, 48],
       target: 'operations' as NavRoute,
@@ -152,42 +153,32 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
 
   return (
     <div className="space-y-4">
-      {/* Hero Banner strictly matching mockup */}
-      <div className="relative rounded-2xl overflow-hidden min-h-[146px] flex items-center justify-between px-6 sm:px-8 py-6 bg-[#0B2246]">
-        <img
-          src="/src/assets/images/hero_agentic_banner_1797792766017.jpg"
-          alt="Agentic Bank intelligent neural banking city skyline"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#071A38]/95 via-[#0B2A5B]/70 to-transparent" />
-        <div className="relative z-10 max-w-xl">
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-white leading-tight [text-wrap:balance]">
-            Welcome to Agentic Bank
-          </h1>
-          <p className="text-sm sm:text-[15px] text-sky-100/95 mt-1">
-            Your unified agentic banking intelligence platform
-          </p>
-          <p className="text-xs text-sky-200/80 mt-2.5 tracking-wide font-medium">
-            Understand &nbsp;·&nbsp; Analyze &nbsp;·&nbsp; Predict &nbsp;·&nbsp; Act
-          </p>
-        </div>
-        <div className="relative z-10 hidden md:block text-right pr-2">
-          <p className="text-sm font-medium text-white/95 italic leading-snug">
-            &ldquo;Smarter Decisions.
-            <br />
-            A Stronger Bank.&rdquo;
-          </p>
+      {/* Hero Banner using shared CBE indigo-violet PageHeader */}
+      <PageHeader
+        variant="hero"
+        title="Welcome to Agentic Bank"
+        subtitle="Your unified agentic banking intelligence platform"
+        eyebrow="Understand · Analyze · Predict · Act"
+        actions={
           <button
             type="button"
             onClick={() => onNavigate('agents')}
-            className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-sky-100 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg border border-white/20 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B1438] bg-[#F2B705] hover:bg-[#FFCA2C] px-4 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap shadow-xs"
           >
             <span>Open Multi-Agent Tree</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-        </div>
-      </div>
+        }
+        rightSlot={
+          <div className="hidden md:block text-right pr-1">
+            <p className="text-sm font-medium text-[#F5D06B] italic leading-snug">
+              &ldquo;Smarter Decisions.
+              <br />
+              A Stronger Bank.&rdquo;
+            </p>
+          </div>
+        }
+      />
 
       {/* Dynamic IFRR Cross-Domain Roll-up Strip */}
       <DynamicIfrrPanel
@@ -207,7 +198,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
               key={kpi.label}
               type="button"
               onClick={() => onNavigate(kpi.target)}
-              className="text-left bg-white rounded-2xl border border-slate-200/90 p-3.5 hover:border-[#3998E8]/60 hover:shadow-sm transition-all flex flex-col justify-between cursor-pointer"
+              className="text-left bg-white rounded-xl border border-[#E5E7EB] p-3.5 hover:border-[#7C4DFF]/60 hover:shadow-sm transition-all flex flex-col justify-between cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -218,7 +209,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                     <div className="text-[11px] font-medium text-slate-500 truncate">
                       {kpi.label}
                     </div>
-                    <div className="text-xl font-bold tracking-tight text-[#102F50] tabular-nums leading-tight mt-0.5">
+                    <div className="text-xl font-bold tracking-tight text-[#1E153B] tabular-nums leading-tight mt-0.5">
                       {kpi.value}
                     </div>
                   </div>
@@ -254,13 +245,13 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
       {/* Row 2: Performance Chart + Risk Heatmap + Fraud Intelligence */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Banking Performance Overview */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col">
+        <div className="lg:col-span-6 bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <h2 className="text-[15px] font-bold text-[#102F50]">Banking Performance Overview</h2>
+            <h2 className="text-[15px] font-bold text-[#1E153B]">Banking Performance Overview</h2>
             <select
               value={timeframe}
               onChange={(e) => setTimeframe(e.target.value as 'Last 12 Months' | 'Last 6 Months')}
-              className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#3998E8]/30 cursor-pointer"
+              className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7C4DFF]/30 cursor-pointer"
             >
               <option value="Last 12 Months">Last 12 Months</option>
               <option value="Last 6 Months">Last 6 Months</option>
@@ -275,7 +266,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                 onClick={() => setTab(t)}
                 className={`pb-2 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
                   tab === t
-                    ? 'border-[#1769AA] text-[#1769AA]'
+                    ? 'border-[#5B32B0] text-[#5B32B0]'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -287,7 +278,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
           <div className="flex items-center justify-center gap-5 text-[11px] text-slate-600 mb-2">
             {tab === 'Financial' && (
               <>
-                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#1769AA]" />Revenue (ETB B)</span>
+                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#5B32B0]" />Revenue (ETB B)</span>
                 <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#16845B]" />Profit</span>
                 <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#E87A4A]" />Expenses</span>
               </>
@@ -307,14 +298,14 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                 <Tooltip contentStyle={{ fontSize: 12, borderRadius: 10, border: '1px solid #e2e8f0' }} />
                 {tab === 'Financial' && (
                   <>
-                    <Bar dataKey="revenue" name="Revenue (ETB B)" fill="#1D63D0" radius={[4, 4, 0, 0]} barSize={20} />
+                    <Bar dataKey="revenue" name="Revenue (ETB B)" fill="#6D3FD1" radius={[4, 4, 0, 0]} barSize={20} />
                     <Line type="monotone" dataKey="profit" name="Profit (ETB B)" stroke="#16845B" strokeWidth={2.2} dot={{ r: 3 }} />
                     <Line type="monotone" dataKey="expenses" name="Expenses (ETB B)" stroke="#E87A4A" strokeWidth={2} dot={{ r: 2.5 }} />
                   </>
                 )}
                 {tab === 'Operational' && (
                   <>
-                    <Bar dataKey="txVolume" name="Transactions (K)" fill="#1769AA" radius={[4, 4, 0, 0]} barSize={20} />
+                    <Bar dataKey="txVolume" name="Transactions (K)" fill="#5B32B0" radius={[4, 4, 0, 0]} barSize={20} />
                     <Line type="monotone" dataKey="efficiency" name="Efficiency (%)" stroke="#16845B" strokeWidth={2.2} />
                   </>
                 )}
@@ -322,7 +313,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                   <Line type="monotone" dataKey="riskIndex" name="Risk Index" stroke="#C83D4B" strokeWidth={2.5} dot={{ r: 3.5 }} />
                 )}
                 {tab === 'Customer' && (
-                  <Bar dataKey="customers" name="Active Customers" fill="#3998E8" radius={[4, 4, 0, 0]} barSize={20} />
+                  <Bar dataKey="customers" name="Active Customers" fill="#7C4DFF" radius={[4, 4, 0, 0]} barSize={20} />
                 )}
                 {tab === 'Growth' && (
                   <>
@@ -336,13 +327,13 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
         </div>
 
         {/* Risk Heatmap */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between">
+        <div className="lg:col-span-3 bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-[15px] font-bold text-[#102F50]">Risk Heatmap</h2>
+            <h2 className="text-[15px] font-bold text-[#1E153B]">Risk Heatmap</h2>
             <button
               type="button"
               onClick={() => onNavigate('risk')}
-              className="text-xs font-medium text-[#1769AA] hover:underline flex items-center gap-0.5 whitespace-nowrap cursor-pointer"
+              className="text-xs font-medium text-[#5B32B0] hover:underline flex items-center gap-0.5 whitespace-nowrap cursor-pointer"
             >
               View Details <ArrowRight className="w-3 h-3" />
             </button>
@@ -385,13 +376,13 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
         </div>
 
         {/* Fraud Intelligence */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/90 p-4 flex flex-col justify-between">
+        <div className="lg:col-span-3 bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-[15px] font-bold text-[#102F50]">Fraud Intelligence</h2>
+            <h2 className="text-[15px] font-bold text-[#1E153B]">Fraud Intelligence</h2>
             <button
               type="button"
               onClick={() => onNavigate('fraud')}
-              className="text-xs font-medium text-[#1769AA] hover:underline flex items-center gap-0.5 whitespace-nowrap cursor-pointer"
+              className="text-xs font-medium text-[#5B32B0] hover:underline flex items-center gap-0.5 whitespace-nowrap cursor-pointer"
             >
               View All <ArrowRight className="w-3 h-3" />
             </button>
@@ -414,7 +405,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-lg font-bold text-[#102F50] tabular-nums leading-none">
+                <span className="text-lg font-bold text-[#1E153B] tabular-nums leading-none">
                   {accuracyPct}%
                 </span>
                 <span className="text-[10px] text-slate-500 mt-1 leading-tight">
@@ -433,7 +424,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                 <div className="text-[11px] text-slate-600 mt-0.5">Alerts (+12%)</div>
               </div>
               <div>
-                <div className="text-xl font-bold text-[#102F50] tabular-nums leading-none">
+                <div className="text-xl font-bold text-[#1E153B] tabular-nums leading-none">
                   {snapshot.overview.activeInvestigations}
                 </div>
                 <div className="text-[11px] text-slate-600 mt-0.5">Investigations (+8%)</div>
@@ -446,11 +437,11 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
               <AreaChart data={series}>
                 <defs>
                   <linearGradient id="fraudArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3998E8" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#3998E8" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#7C4DFF" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#7C4DFF" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <Area type="monotone" dataKey="riskIndex" stroke="#1D63D0" strokeWidth={2} fill="url(#fraudArea)" />
+                <Area type="monotone" dataKey="riskIndex" stroke="#6D3FD1" strokeWidth={2} fill="url(#fraudArea)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -460,13 +451,13 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
       {/* Row 3: Key Intelligence Domains + Recent Activities + Promo Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* 2x5 Domains Grid */}
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200/90 p-4">
+        <div className="lg:col-span-6 bg-white rounded-xl border border-[#E5E7EB] p-4">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[15px] font-bold text-[#102F50]">Key Intelligence Domains</h2>
+            <h2 className="text-[15px] font-bold text-[#1E153B]">Key Intelligence Areas</h2>
             <button
               type="button"
               onClick={() => onNavigate('agents')}
-              className="text-xs font-medium text-[#1769AA] hover:underline flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-medium text-[#5B32B0] hover:underline flex items-center gap-0.5 cursor-pointer"
             >
               View All <ArrowRight className="w-3 h-3" />
             </button>
@@ -479,10 +470,10 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                   key={tile.id}
                   type="button"
                   onClick={() => onNavigate(tile.id)}
-                  className={`${tile.bg} rounded-xl p-3 flex flex-col items-center justify-center text-center gap-1.5 border border-transparent hover:border-[#3998E8]/50 hover:shadow-xs transition-all cursor-pointer min-h-[82px]`}
+                  className={`${tile.bg} rounded-xl p-3 flex flex-col items-center justify-center text-center gap-1.5 border border-transparent hover:border-[#7C4DFF]/50 hover:shadow-xs transition-all cursor-pointer min-h-[82px]`}
                 >
                   <Icon className={`w-5 h-5 ${tile.iconBg}`} />
-                  <span className="text-[11px] font-semibold text-[#182536] leading-tight">
+                  <span className="text-[11px] font-semibold text-[#18182E] leading-tight">
                     {tile.label}
                   </span>
                 </button>
@@ -492,13 +483,13 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
         </div>
 
         {/* Recent Activities Timeline */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-4">
+        <div className="lg:col-span-4 bg-white rounded-xl border border-[#E5E7EB] p-4">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[15px] font-bold text-[#102F50]">Recent Activities</h2>
+            <h2 className="text-[15px] font-bold text-[#1E153B]">Recent Activities</h2>
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              className="text-xs font-medium text-[#1769AA] hover:underline flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-medium text-[#5B32B0] hover:underline flex items-center gap-0.5 cursor-pointer"
             >
               Audit Log <ArrowRight className="w-3 h-3" />
             </button>
@@ -519,7 +510,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                   : act.tone === 'danger'
                   ? 'text-[#C83D4B]'
                   : act.tone === 'info'
-                  ? 'text-[#1769AA]'
+                  ? 'text-[#5B32B0]'
                   : 'text-[#D99A25]';
               return (
                 <div key={act.id} className="flex items-start gap-2.5 text-xs">
@@ -528,7 +519,7 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
                   </span>
                   <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${toneClass}`} />
                   <div className="min-w-0">
-                    <div className="font-semibold text-[#182536] leading-snug">{act.title}</div>
+                    <div className="font-semibold text-[#18182E] leading-snug">{act.title}</div>
                     <div className="text-[11px] text-slate-500 leading-snug">{act.detail}</div>
                   </div>
                 </div>
@@ -538,23 +529,23 @@ export function ExecutiveCockpitView({ snapshot, onNavigate, onProposalCreated, 
         </div>
 
         {/* Bottom-Right Promo Card */}
-        <div className="lg:col-span-2 relative rounded-2xl overflow-hidden min-h-[190px] flex flex-col justify-end p-4 bg-[#0B203D]">
+        <div className="lg:col-span-2 relative rounded-xl overflow-hidden min-h-[190px] flex flex-col justify-end p-4 bg-[#1B1438] border border-[#3B2A6B]/50">
           <img
-            src="/src/assets/images/promo_bank_temple_1797792767257.jpg"
-            alt="Agentic Bank institutional building"
-            referrerPolicy="no-referrer"
+            src="/assets/aistudio/image_5750920d.png"
+            alt="CBE Agentic Bank headquarters"
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#061429]/95 via-[#0B203D]/60 to-transparent" />
+          <div className="absolute inset-0 bg-[#5C247D]/55 mix-blend-color" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1B1438]/95 via-[#2B1D54]/65 to-transparent" />
           <div className="relative z-10">
-            <div className="text-base font-bold text-white leading-tight">Agentic Bank</div>
-            <p className="text-[11px] text-sky-100/85 mt-1 leading-snug">
+            <div className="text-base font-bold text-white leading-tight">CBE Agentic Bank</div>
+            <p className="text-[11px] text-[#E9D5FF] mt-1 leading-snug">
               From insight to intelligent action
             </p>
             <button
               type="button"
               onClick={() => onNavigate('strategic')}
-              className="mt-3 w-full py-2 px-3 rounded-lg bg-[#1D63D0] hover:bg-[#3998E8] text-white text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              className="mt-3 w-full py-2 px-3 rounded-lg bg-[#F2B705] hover:bg-[#FFCA2C] text-[#1B1438] text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>Capabilities</span>
               <ArrowRight className="w-3 h-3" />

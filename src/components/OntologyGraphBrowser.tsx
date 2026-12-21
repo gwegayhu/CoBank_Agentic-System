@@ -125,11 +125,11 @@ const NODE_STYLE: Record<
 > = {
   root_class: {
     fill: '#FFFFFF',
-    stroke: '#102F50',
-    accent: '#1769AA',
-    text: '#102F50',
+    stroke: '#1E153B',
+    accent: '#5B32B0',
+    text: '#1E153B',
     badgeBg: '#EBF4FF',
-    badgeText: '#1769AA',
+    badgeText: '#5B32B0',
     label: 'Class',
   },
   subclass: {
@@ -162,7 +162,7 @@ const NODE_STYLE: Record<
 };
 
 const PREDICATE_COLORS = [
-  '#1769AA',
+  '#5B32B0',
   '#0F766E',
   '#7C3AED',
   '#C2410C',
@@ -888,12 +888,12 @@ export function OntologyGraphBrowser({
   const nodePosMap = useMemo(() => new Map(graphNodes.map((n) => [n.id, n])), [graphNodes]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
       {/* Top Graph Toolbar */}
       <div className="px-3.5 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#102F50]">
-            <Network className="w-4 h-4 text-[#1769AA]" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E153B]">
+            <Network className="w-4 h-4 text-[#5B32B0]" />
             <span className="font-mono">{ns}</span>
             <span className="text-slate-400 font-normal">
               ({graphNodes.length} nodes · {graphEdges.length} edges{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''})
@@ -906,7 +906,7 @@ export function OntologyGraphBrowser({
               type="button"
               onClick={() => setLayoutMode('layered')}
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md cursor-pointer ${
-                layoutMode === 'layered' ? 'bg-[#102F50] text-white' : 'text-slate-600 hover:bg-slate-50'
+                layoutMode === 'layered' ? 'bg-[#1E153B] text-white' : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               <Layers className="w-3 h-3" /> Layered
@@ -915,7 +915,7 @@ export function OntologyGraphBrowser({
               type="button"
               onClick={() => setLayoutMode('force')}
               className={`inline-flex items-center gap-1 px-2 py-1 rounded-md cursor-pointer ${
-                layoutMode === 'force' ? 'bg-[#102F50] text-white' : 'text-slate-600 hover:bg-slate-50'
+                layoutMode === 'force' ? 'bg-[#1E153B] text-white' : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               <Sparkles className="w-3 h-3" /> Force
@@ -958,7 +958,7 @@ export function OntologyGraphBrowser({
             onClick={() => setFilterBarOpen((v) => !v)}
             className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
               activeRelFilter !== '__ALL__'
-                ? 'border-blue-300 bg-blue-50 text-[#1769AA]'
+                ? 'border-blue-300 bg-blue-50 text-[#5B32B0]'
                 : 'border-slate-200 bg-white text-slate-600'
             }`}
           >
@@ -982,7 +982,7 @@ export function OntologyGraphBrowser({
                 }
               }}
               placeholder="Find node..."
-              className="pl-8 pr-6 py-1 text-xs rounded-lg border border-slate-200 bg-white w-44 focus:outline-none focus:border-[#1769AA]"
+              className="pl-8 pr-6 py-1 text-xs rounded-lg border border-slate-200 bg-white w-44 focus:outline-none focus:border-[#5B32B0]"
             />
             {nodeSearch && (
               <button
@@ -998,7 +998,7 @@ export function OntologyGraphBrowser({
             <button
               type="button"
               onClick={() => setPanelOpen(true)}
-              className="px-2.5 py-1 rounded-lg bg-[#102F50] text-white text-[11px] font-semibold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[#1E153B] text-white text-[11px] font-semibold cursor-pointer"
             >
               Inspect {activeConcept.local_name}
             </button>
@@ -1017,7 +1017,7 @@ export function OntologyGraphBrowser({
             onClick={() => setActiveRelFilter('__ALL__')}
             className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold shrink-0 cursor-pointer border ${
               activeRelFilter === '__ALL__'
-                ? 'bg-[#102F50] text-white border-[#102F50]'
+                ? 'bg-[#1E153B] text-white border-[#1E153B]'
                 : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
             }`}
           >
@@ -1050,7 +1050,7 @@ export function OntologyGraphBrowser({
             </>
           )}
           {objectPredicates.map(([pred, count]) => {
-            const color = predicateColorMap.get(pred) ?? '#1769AA';
+            const color = predicateColorMap.get(pred) ?? '#5B32B0';
             const isActive = activeRelFilter === pred;
             return (
               <button
@@ -1198,7 +1198,7 @@ export function OntologyGraphBrowser({
                       ? '#0F766E'
                       : e.kind === 'instance_of'
                         ? '#D97706'
-                        : predicateColorMap.get(e.label) ?? '#1769AA';
+                        : predicateColorMap.get(e.label) ?? '#5B32B0';
 
                   const markerId = dimmed
                     ? `url(#arrow-${ns}-dim)`
@@ -1282,7 +1282,7 @@ export function OntologyGraphBrowser({
                           height={node.h + 10}
                           rx={13}
                           fill={isSelected ? 'rgba(23,105,170,0.14)' : 'rgba(245,158,11,0.18)'}
-                          stroke={isSelected ? '#1769AA' : '#D97706'}
+                          stroke={isSelected ? '#5B32B0' : '#D97706'}
                           strokeWidth={1.5}
                           strokeDasharray={isSearchHit && !isSelected ? '4 2.5' : undefined}
                         />
@@ -1296,7 +1296,7 @@ export function OntologyGraphBrowser({
                         height={node.h}
                         rx={9}
                         fill={isSelected ? st.badgeBg : st.fill}
-                        stroke={isSelected ? '#102F50' : st.stroke}
+                        stroke={isSelected ? '#1E153B' : st.stroke}
                         strokeWidth={isSelected ? 2.4 : 1.5}
                       />
 
@@ -1367,7 +1367,7 @@ export function OntologyGraphBrowser({
             {!activeConcept ? (
               <div className="p-6 text-center my-auto space-y-2">
                 <Network className="w-8 h-8 text-slate-300 mx-auto" />
-                <div className="text-xs font-bold text-[#102F50]">Select Any Node to Inspect</div>
+                <div className="text-xs font-bold text-[#1E153B]">Select Any Node to Inspect</div>
                 <p className="text-[11.5px] text-slate-500">
                   Click any class, subclass, individual, or enum node in the diagram to inspect its attributes, object property edges, connected individuals, multilingual labels, and constraints.
                 </p>
@@ -1391,7 +1391,7 @@ export function OntologyGraphBrowser({
                         {activeConcept.status}
                       </span>
                     </div>
-                    <h3 className="font-mono text-sm font-bold text-[#102F50] mt-1 break-all">
+                    <h3 className="font-mono text-sm font-bold text-[#1E153B] mt-1 break-all">
                       {ns}:{activeConcept.local_name}
                     </h3>
                     <div className="text-[10.5px] font-mono text-slate-400">{releaseId}</div>
@@ -1432,7 +1432,7 @@ export function OntologyGraphBrowser({
                           <button
                             type="button"
                             onClick={() => handleSelectAndOpen(p.concept, true)}
-                            className="font-mono font-semibold underline decoration-amber-400 hover:text-[#1769AA] cursor-pointer"
+                            className="font-mono font-semibold underline decoration-amber-400 hover:text-[#5B32B0] cursor-pointer"
                           >
                             {p.concept}
                           </button>
@@ -1464,7 +1464,7 @@ export function OntologyGraphBrowser({
                               <button
                                 type="button"
                                 onClick={() => handleSelectAndOpen(activeConcept.parent!, true)}
-                                className="font-mono font-semibold text-[#1769AA] hover:underline truncate block max-w-full cursor-pointer"
+                                className="font-mono font-semibold text-[#5B32B0] hover:underline truncate block max-w-full cursor-pointer"
                               >
                                 {v}
                               </button>
@@ -1494,7 +1494,7 @@ export function OntologyGraphBrowser({
                       <div className="space-y-1">
                         {dataProperties.map((dp) => (
                           <div key={dp.local_name} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
-                            <span className="font-mono font-semibold text-[#102F50]">{dp.local_name}</span>
+                            <span className="font-mono font-semibold text-[#1E153B]">{dp.local_name}</span>
                             <span className="font-mono text-[10.5px] text-slate-500">{dp.range ?? 'any'}</span>
                           </div>
                         ))}
@@ -1555,7 +1555,7 @@ export function OntologyGraphBrowser({
                   {/* Outgoing Object Property Edges */}
                   <div>
                     <div className="text-[10.5px] font-bold uppercase tracking-wide text-slate-500 mb-1.5 flex items-center gap-1">
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#1769AA]" />
+                      <ArrowUpRight className="w-3.5 h-3.5 text-[#5B32B0]" />
                       Outgoing Relations ({outgoingEdges.length})
                     </div>
                     {outgoingEdges.length === 0 ? (
@@ -1563,7 +1563,7 @@ export function OntologyGraphBrowser({
                     ) : (
                       <div className="space-y-1">
                         {outgoingEdges.map((e, i) => {
-                          const color = predicateColorMap.get(e.predicate) ?? '#1769AA';
+                          const color = predicateColorMap.get(e.predicate) ?? '#5B32B0';
                           return (
                             <div key={i} className="rounded-lg border border-slate-200 px-2.5 py-1.5 flex items-center justify-between gap-2 bg-slate-50/60">
                               <div className="min-w-0 font-mono text-[11px] truncate">
@@ -1575,7 +1575,7 @@ export function OntologyGraphBrowser({
                                   <button
                                     type="button"
                                     onClick={() => handleSelectAndOpen(e.object!, true)}
-                                    className="font-semibold text-[#102F50] hover:text-[#1769AA] hover:underline cursor-pointer"
+                                    className="font-semibold text-[#1E153B] hover:text-[#5B32B0] hover:underline cursor-pointer"
                                   >
                                     {e.object}
                                   </button>
@@ -1602,14 +1602,14 @@ export function OntologyGraphBrowser({
                     ) : (
                       <div className="space-y-1">
                         {incomingEdges.map((e, i) => {
-                          const color = predicateColorMap.get(e.predicate) ?? '#1769AA';
+                          const color = predicateColorMap.get(e.predicate) ?? '#5B32B0';
                           return (
                             <div key={i} className="rounded-lg border border-slate-200 px-2.5 py-1.5 flex items-center justify-between gap-2 bg-slate-50/60">
                               <div className="min-w-0 font-mono text-[11px] truncate">
                                 <button
                                   type="button"
                                   onClick={() => handleSelectAndOpen(e.subject, true)}
-                                  className="font-semibold text-[#102F50] hover:text-[#1769AA] hover:underline cursor-pointer"
+                                  className="font-semibold text-[#1E153B] hover:text-[#5B32B0] hover:underline cursor-pointer"
                                 >
                                   {e.subject}
                                 </button>
@@ -1644,7 +1644,7 @@ export function OntologyGraphBrowser({
                                 l.review_status === 'approved'
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : l.review_status === 'reviewed'
-                                    ? 'bg-blue-50 text-[#1769AA]'
+                                    ? 'bg-blue-50 text-[#5B32B0]'
                                     : 'bg-amber-50 text-amber-800'
                               }`}
                             >
@@ -1666,7 +1666,7 @@ export function OntologyGraphBrowser({
                         {conceptConstraints.map((c) => (
                           <div key={c.id} className="rounded-lg border border-slate-200 p-2 text-[11px]">
                             <div className="flex items-center justify-between">
-                              <span className="font-mono font-bold text-[#102F50]">{c.id}</span>
+                              <span className="font-mono font-bold text-[#1E153B]">{c.id}</span>
                               <span
                                 className={`text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded ${
                                   c.severity === 'block' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'
@@ -1697,7 +1697,7 @@ export function OntologyGraphBrowser({
                       ))}
                       {conceptInterfaces.map((iface, i) => (
                         <div key={i} className="text-[10.5px] font-mono text-slate-600 bg-slate-50 rounded px-2 py-1">
-                          {iface.direction === 'export' ? 'EXPORT' : 'IMPORT'} <span className="font-semibold text-[#102F50]">{iface.handoff_field}</span> ↔ {iface.counterpart_agent}
+                          {iface.direction === 'export' ? 'EXPORT' : 'IMPORT'} <span className="font-semibold text-[#1E153B]">{iface.handoff_field}</span> ↔ {iface.counterpart_agent}
                         </div>
                       ))}
                     </div>

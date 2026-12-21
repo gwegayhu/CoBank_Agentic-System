@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { PageHeader } from '../ui/DesignSystem';
 import type {
   AuditChainStatus,
   AuditLogEntry,
@@ -149,55 +150,55 @@ export function TracesEvalsView({ onAuditUpdate, onToast }: Props) {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span>Volume 0–3 Framework Console</span>
+      <PageHeader
+        variant="hero"
+        eyebrow={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>AI Governance &amp; Verification Console</span>
             <span>·</span>
             <span>No L4 Autonomy Permitted</span>
             {auditChain && (
               <>
                 <span>·</span>
-                <span className={auditChain.valid ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+                <span className={auditChain.valid ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
                   Audit Chain {auditChain.valid ? `Valid (${auditChain.checkedCount} hashed)` : 'Broken'}
                 </span>
               </>
             )}
-          </div>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">Execution Traces, Signals, Evals & Kill Switch</h2>
-        </div>
-
-        <div className="flex items-center gap-2">
+          </span>
+        }
+        title="Execution Traces, Signals, Evals & Kill Switch"
+        rightSlot={
           <button
             onClick={loadAll}
-            className="flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer backdrop-blur-xs transition-colors"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </button>
-          <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
-            {(
-              [
-                ['evals', '12 Acceptance Tests', ClipboardCheck],
-                ['traces', `Traces (${traces.length})`, Activity],
-                ['signals', `Signal Bus (${signals.length})`, Radio],
-                ['ifrr', 'IFRR Guardrails (G1–G8)', ShieldCheck],
-                ['governance', 'Autonomy & Kill Switch', OctagonAlert],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  tab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        }
+      />
+
+      <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1 w-fit">
+        {(
+          [
+            ['evals', '12 Acceptance Tests', ClipboardCheck],
+            ['traces', `Traces (${traces.length})`, Activity],
+            ['signals', `Signal Bus (${signals.length})`, Radio],
+            ['ifrr', 'IFRR Guardrails (G1–G8)', ShieldCheck],
+            ['governance', 'Autonomy & Kill Switch', OctagonAlert],
+          ] as const
+        ).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              tab === id ? 'bg-white text-[#1E153B] shadow-xs' : 'text-slate-600 hover:text-[#1E153B]'
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </button>
+        ))}
       </div>
 
       {/* Tab 1: 8 Acceptance Tests */}
@@ -222,7 +223,7 @@ export function TracesEvalsView({ onAuditUpdate, onToast }: Props) {
 
           {!evalReport ? (
             <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-xs text-slate-500">
-              Click <strong>Run All 12 Acceptance Tests</strong> to execute live verification assertions against Volumes 0–4 and IFRR guardrails.
+              Click <strong>Run All 12 Acceptance Tests</strong> to execute live verification assertions against governance controls and IFRR guardrails.
             </div>
           ) : (
             <div className="space-y-3">

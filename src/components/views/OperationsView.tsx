@@ -22,6 +22,7 @@ import type {
 import { apiFetch } from '../../lib/api';
 import { exportToCsv } from '../../lib/utils';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 interface Props {
   snapshot: PlatformSnapshot;
@@ -33,7 +34,7 @@ function ConfidenceRing({ value }: { value: number }) {
   const r = 15;
   const c = 2 * Math.PI * r;
   const offset = c - (value / 100) * c;
-  const color = value >= 88 ? '#16845B' : value >= 75 ? '#1769AA' : '#D99A25';
+  const color = value >= 88 ? '#16845B' : value >= 75 ? '#5B32B0' : '#D99A25';
   return (
     <div className="relative w-10 h-10 inline-flex items-center justify-center">
       <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
@@ -50,7 +51,7 @@ function ConfidenceRing({ value }: { value: number }) {
           strokeDashoffset={offset}
         />
       </svg>
-      <span className="absolute text-[10px] font-bold tabular-nums text-[#182536]">{value}%</span>
+      <span className="absolute text-[10px] font-bold tabular-nums text-[#18182E]">{value}%</span>
     </div>
   );
 }
@@ -192,67 +193,64 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
 
   return (
     <div className="space-y-4">
-      {/* Header matching FinMate Exception Queue mockup */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Exception Queue &amp; Operations</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Review and resolve T24, EthSwitch, CBE Birr, and NBE RTGS reconciliation discrepancies
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <input ref={fileRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleCsvUpload} />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#102F50] cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            Import CSV
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              exportToCsv(
-                'agentic-bank-exceptions.csv',
-                snapshot.exceptions.map((e) => ({
-                  ref: e.ref,
-                  date: e.date,
-                  channel: e.channel,
-                  description: e.description,
-                  amount: e.amount,
-                  priority: e.priority,
-                  confidence: e.matchConfidence,
-                  status: e.status,
-                }))
-              )
-            }
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#102F50] cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export
-          </button>
-          <button
-            type="button"
-            disabled={runningGolden}
-            onClick={runGolden}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#102F50] hover:bg-[#1769AA] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
-          >
-            {runningGolden ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            Run 7-Pass Golden Recon
-          </button>
-          <button
-            type="button"
-            disabled={runningRecon}
-            onClick={runReconcile}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1769AA] hover:bg-[#102F50] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
-          >
-            {runningRecon ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-            Run Auto-Reconcile
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Exception Queue & Operations"
+        subtitle="Review and resolve T24, EthSwitch, CBE Birr, and NBE RTGS reconciliation discrepancies"
+        actions={
+          <>
+            <input ref={fileRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleCsvUpload} />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer backdrop-blur-xs transition-colors"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Import CSV
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                exportToCsv(
+                  'agentic-bank-exceptions.csv',
+                  snapshot.exceptions.map((e) => ({
+                    ref: e.ref,
+                    date: e.date,
+                    channel: e.channel,
+                    description: e.description,
+                    amount: e.amount,
+                    priority: e.priority,
+                    confidence: e.matchConfidence,
+                    status: e.status,
+                  }))
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer backdrop-blur-xs transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export
+            </button>
+            <button
+              type="button"
+              disabled={runningGolden}
+              onClick={runGolden}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/25 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap backdrop-blur-xs transition-colors"
+            >
+              {runningGolden ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              Run 7-Pass Golden Recon
+            </button>
+            <button
+              type="button"
+              disabled={runningRecon}
+              onClick={runReconcile}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F2B705] hover:bg-[#FFCA2C] text-[#1B1438] text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap shadow-xs transition-colors"
+            >
+              {runningRecon ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+              Run Auto-Reconcile
+            </button>
+          </>
+        }
+      />
 
       <DynamicIfrrPanel
         domain="operations"
@@ -261,13 +259,13 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
       />
 
       {goldenResult && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
               <div className="text-[11px] font-mono text-slate-500">
                 {goldenResult.batch_id} · {goldenResult.label}
               </div>
-              <h2 className="text-sm font-bold text-[#102F50]">
+              <h2 className="text-sm font-bold text-[#1E153B]">
                 14-Step / 7-Pass Reconciliation Report (P1–P7)
               </h2>
             </div>
@@ -303,7 +301,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                 <tbody className="divide-y divide-slate-100">
                   {goldenResult.passes.map((p) => (
                     <tr key={p.pass_id}>
-                      <td className="py-1.5 pr-2 font-mono font-bold text-[#1769AA]">{p.pass_id}</td>
+                      <td className="py-1.5 pr-2 font-mono font-bold text-[#5B32B0]">{p.pass_id}</td>
                       <td className="py-1.5 pr-2 font-medium text-slate-800">{p.label}</td>
                       <td className="py-1.5 pr-2 text-right tabular-nums">{p.matched_groups}</td>
                       <td className="py-1.5 pr-2 text-right tabular-nums">{p.matched_records}</td>
@@ -362,7 +360,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
             type="button"
             onClick={() => selectSubTab(key)}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              subTab === key ? 'bg-white text-[#102F50] shadow-xs' : 'text-slate-600'
+              subTab === key ? 'bg-white text-[#1E153B] shadow-xs' : 'text-slate-600'
             }`}
           >
             {label}
@@ -374,14 +372,14 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           { label: 'Total Exceptions', value: String(openList.length), sub: 'Open / in review', color: 'text-[#C83D4B]', bg: 'bg-rose-50', icon: AlertCircle },
-          { label: 'Total Amount', value: `$${totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, sub: `Across ${openList.length} items`, color: 'text-[#1769AA]', bg: 'bg-sky-50', icon: DollarSign },
+          { label: 'Total Amount', value: `$${totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, sub: `Across ${openList.length} items`, color: 'text-[#5B32B0]', bg: 'bg-sky-50', icon: DollarSign },
           { label: 'High Priority', value: String(highCount), sub: '≥ $5,000', color: 'text-[#C83D4B]', bg: 'bg-rose-50', icon: Flag },
           { label: 'Medium Priority', value: String(medCount), sub: '$1,000 – $5,000', color: 'text-[#D99A25]', bg: 'bg-amber-50', icon: Flag },
           { label: 'Approved / Matched', value: String(resolvedCount), sub: 'Signed off this session', color: 'text-[#16845B]', bg: 'bg-emerald-50', icon: CheckCircle2 },
         ].map((k) => {
           const Icon = k.icon;
           return (
-            <div key={k.label} className="bg-white rounded-2xl border border-slate-200 p-4 flex items-start justify-between gap-2">
+            <div key={k.label} className="bg-white rounded-xl border border-slate-200 p-4 flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[11px] font-medium text-slate-500">{k.label}</div>
                 <div className={`text-xl font-bold tabular-nums mt-1 ${k.color}`}>{k.value}</div>
@@ -396,9 +394,9 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
       </div>
 
       {subTab === 'exceptions' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm font-bold text-[#102F50]">{filtered.length} exceptions</div>
+            <div className="text-sm font-bold text-[#1E153B]">{filtered.length} exceptions</div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -447,16 +445,16 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                     </td>
                     <td className="py-3 px-3 tabular-nums text-slate-500 whitespace-nowrap">{exc.date}</td>
                     <td className="py-3 px-3 min-w-[200px]">
-                      <div className="font-semibold text-[#182536]">{exc.description}</div>
+                      <div className="font-semibold text-[#18182E]">{exc.description}</div>
                       <div className="text-[11px] text-slate-400">Ref: {exc.ref} · {exc.channel}</div>
                     </td>
                     <td className={`py-3 px-3 text-right font-semibold tabular-nums whitespace-nowrap ${
-                      exc.type === 'credit' ? 'text-[#16845B]' : 'text-[#182536]'
+                      exc.type === 'credit' ? 'text-[#16845B]' : 'text-[#18182E]'
                     }`}>
                       {exc.type === 'credit' ? `$${exc.amount.toLocaleString()} CR` : `($${exc.amount.toLocaleString()})`}
                     </td>
                     <td className="py-3 px-3 min-w-[180px]">
-                      <div className="font-medium text-[#1769AA]">{exc.suggestedMatchTitle}</div>
+                      <div className="font-medium text-[#5B32B0]">{exc.suggestedMatchTitle}</div>
                       <div className="text-[11px] text-slate-400">{exc.suggestedMatchMeta}</div>
                     </td>
                     <td className="py-3 px-3 text-center">
@@ -470,7 +468,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                       <button
                         type="button"
                         onClick={() => setSelectedExc(exc)}
-                        className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-[#1769AA] hover:text-[#1769AA] text-xs font-semibold transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-[#5B32B0] hover:text-[#5B32B0] text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Review
                       </button>
@@ -484,7 +482,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
       )}
 
       {subTab === 'transactions' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
               <tr>
@@ -502,7 +500,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                 <tr key={t.id} className="hover:bg-slate-50">
                   <td className="py-2.5 px-4 font-mono text-slate-500">{t.timestamp}</td>
                   <td className="py-2.5 px-3 font-mono text-slate-700">{t.reference}</td>
-                  <td className="py-2.5 px-3 font-medium text-[#102F50]">{t.channel}</td>
+                  <td className="py-2.5 px-3 font-medium text-[#1E153B]">{t.channel}</td>
                   <td className="py-2.5 px-3 text-slate-600">{t.branch}</td>
                   <td className="py-2.5 px-3 text-slate-600">{t.counterparty}</td>
                   <td className="py-2.5 px-3 text-right tabular-nums font-semibold">{t.currency} {t.amount.toLocaleString()}</td>
@@ -519,7 +517,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
       )}
 
       {subTab === 'branches' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
               <tr>
@@ -535,7 +533,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
             <tbody className="divide-y divide-slate-100">
               {snapshot.branches.map((b) => (
                 <tr key={b.name} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-4 font-semibold text-[#102F50]">{b.name}</td>
+                  <td className="py-2.5 px-4 font-semibold text-[#1E153B]">{b.name}</td>
                   <td className="py-2.5 px-3 text-slate-500">{b.region}</td>
                   <td className="py-2.5 px-3 text-right font-bold tabular-nums text-[#16845B]">{b.profitability}%</td>
                   <td className="py-2.5 px-3 text-right tabular-nums">{b.revenue.toLocaleString()}</td>
@@ -552,13 +550,13 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
       {subTab === 'branch_ops' && (
         <div className="space-y-4">
           {loadingExpanded && !branchOps ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Loading expanded Branch Operations telemetry...</div>
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">Loading expanded Branch Operations telemetry...</div>
           ) : branchOps && (
             <>
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200 overflow-x-auto">
                   <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-[#102F50]">Peer Groups &amp; Stability ({branchOps.label})</h3>
+                    <h3 className="text-xs font-bold text-[#1E153B]">Peer Groups &amp; Stability ({branchOps.label})</h3>
                     <span className="text-[11px] text-slate-500">Includes UNCLASSIFIED</span>
                   </div>
                   <table className="w-full text-xs text-left">
@@ -574,7 +572,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                     <tbody className="divide-y divide-slate-100">
                       {branchOps.peer_groups.map((pg) => (
                         <tr key={pg.id}>
-                          <td className="py-2 px-4 font-mono font-semibold text-[#102F50]">{pg.id}</td>
+                          <td className="py-2 px-4 font-mono font-semibold text-[#1E153B]">{pg.id}</td>
                           <td className="py-2 px-3 text-right tabular-nums">{pg.size}</td>
                           <td className="py-2 px-3 text-right tabular-nums">{pg.stability ? pg.stability.toFixed(2) : '—'}</td>
                           <td className="py-2 px-3 text-right tabular-nums">{pg.median_tx_per_hr || '—'}</td>
@@ -585,9 +583,9 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                   </table>
                 </div>
 
-                <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-[#102F50]">Aggregate Control Health</h3>
+                    <h3 className="text-xs font-bold text-[#1E153B]">Aggregate Control Health</h3>
                     <span className="text-[11px] font-semibold text-emerald-700">No individual staff ranking</span>
                   </div>
                   <div className="space-y-2 text-xs">
@@ -598,7 +596,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                           <div className="text-[11px] text-slate-500">Threshold: {c.threshold}</div>
                         </div>
                         <div className="text-right">
-                          <div className="font-bold tabular-nums text-[#102F50]">{c.value}</div>
+                          <div className="font-bold tabular-nums text-[#1E153B]">{c.value}</div>
                           <div className={`text-[11px] font-medium ${c.status.includes('Escalated') ? 'text-[#C83D4B]' : c.status === 'Watchlist' ? 'text-[#D99A25]' : 'text-[#16845B]'}`}>{c.status}</div>
                         </div>
                       </div>
@@ -607,9 +605,9 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
                 <div className="px-4 py-3 border-b border-slate-100">
-                  <h3 className="text-xs font-bold text-[#102F50]">Robust Z-Score Branch Outliers</h3>
+                  <h3 className="text-xs font-bold text-[#1E153B]">Robust Z-Score Branch Outliers</h3>
                 </div>
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-50 text-[11px] text-slate-500 border-b border-slate-200">
@@ -625,7 +623,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                     {branchOps.outliers.map((o) => (
                       <tr key={o.branch}>
                         <td className="py-2.5 px-4">
-                          <div className="font-semibold text-[#102F50]">{o.branch}</div>
+                          <div className="font-semibold text-[#1E153B]">{o.branch}</div>
                           <div className="font-mono text-[10px] text-slate-500">{o.peer_group}</div>
                         </td>
                         <td className="py-2.5 px-3 text-slate-700">{o.metric}</td>
@@ -633,7 +631,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                         <td className="py-2.5 px-3 text-right font-bold tabular-nums text-[#C83D4B]">{o.robust_z}σ</td>
                         <td className="py-2.5 px-4 text-slate-600">
                           <div>{o.drivers.join(' · ')}</div>
-                          <div className="font-semibold text-[#1769AA] mt-0.5">{o.action}</div>
+                          <div className="font-semibold text-[#5B32B0] mt-0.5">{o.action}</div>
                         </td>
                       </tr>
                     ))}
@@ -642,39 +640,39 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-xs font-bold text-[#102F50]">Assisted-Transaction 3-Question Safety Prompt</h3>
+                      <h3 className="text-xs font-bold text-[#1E153B]">Assisted-Transaction 3-Question Safety Prompt</h3>
                       <p className="text-[11px] text-slate-500">{branchOps.assisted_prompt_policy.note}</p>
                     </div>
                     <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px]">
-                      <button type="button" onClick={() => setPromptLang('en')} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${promptLang === 'en' ? 'bg-white text-[#102F50]' : 'text-slate-600'}`}>EN</button>
-                      <button type="button" onClick={() => setPromptLang('am')} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${promptLang === 'am' ? 'bg-white text-[#102F50]' : 'text-slate-600'}`}>AM</button>
+                      <button type="button" onClick={() => setPromptLang('en')} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${promptLang === 'en' ? 'bg-white text-[#1E153B]' : 'text-slate-600'}`}>EN</button>
+                      <button type="button" onClick={() => setPromptLang('am')} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${promptLang === 'am' ? 'bg-white text-[#1E153B]' : 'text-slate-600'}`}>AM</button>
                     </div>
                   </div>
                   <div className="space-y-2 text-xs">
                     {branchOps.assisted_prompt_policy.questions[promptLang].map((q, idx) => (
                       <div key={q} className="rounded-lg border border-sky-200 bg-sky-50/60 px-3 py-2 text-slate-800">
-                        <span className="font-bold text-[#1769AA]">Q{idx + 1}:</span> {q}
+                        <span className="font-bold text-[#5B32B0]">Q{idx + 1}:</span> {q}
                       </div>
                     ))}
                   </div>
                   <div className="flex flex-wrap gap-4 pt-1 text-[11px] text-slate-600">
-                    <span>Prompts shown: <strong className="tabular-nums text-[#102F50]">{branchOps.assisted_prompt_policy.stats.prompts_shown}</strong></span>
+                    <span>Prompts shown: <strong className="tabular-nums text-[#1E153B]">{branchOps.assisted_prompt_policy.stats.prompts_shown}</strong></span>
                     <span>Interventions accepted: <strong className="tabular-nums text-[#16845B]">{branchOps.assisted_prompt_policy.stats.accepted_interventions}</strong></span>
                     <span>Est. loss prevented: <strong className="tabular-nums text-[#16845B]">ETB {branchOps.assisted_prompt_policy.stats.est_losses_prevented_etb}</strong></span>
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-[#102F50]">ATM Card-Swap Clusters</h3>
+                    <h3 className="text-xs font-bold text-[#1E153B]">ATM Card-Swap Clusters</h3>
                     <span className="font-mono text-[10px] text-indigo-700">publishes atm.risk_cluster</span>
                   </div>
                   {branchOps.atm_clusters.map((a) => (
                     <div key={a.atm_id} className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
-                      <div className="flex items-center justify-between font-semibold text-[#102F50]">
+                      <div className="flex items-center justify-between font-semibold text-[#1E153B]">
                         <span className="font-mono">{a.atm_id}</span>
                         <span className="text-[#C83D4B] tabular-nums">{a.card_retained_48h} retained / {a.victim_reports} reports</span>
                       </div>
@@ -691,15 +689,15 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
       {subTab === 'payment_intel' && (
         <div className="space-y-4">
           {loadingExpanded && !paymentIntel ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Loading Payment Intelligence (1.8) telemetry...</div>
+            <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">Loading Payment Intelligence (1.8) telemetry...</div>
           ) : paymentIntel && (
             <>
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
                 <div className="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold text-[#102F50]">Multi-Rail Settlement Funnel ({paymentIntel.label})</h3>
+                  <h3 className="text-xs font-bold text-[#1E153B]">Multi-Rail Settlement Funnel ({paymentIntel.label})</h3>
                   <div className="flex flex-wrap gap-4 text-[11px]">
                     <span className="text-slate-600">Payee Name Verification: <strong className="tabular-nums text-[#16845B]">{paymentIntel.payee_name_verification_coverage_pct}%</strong></span>
-                    <span className="text-slate-600">Unmapped Codes: <strong className="tabular-nums text-[#1769AA]">{paymentIntel.unmapped_code_count} ({paymentIntel.unmapped_rate_pct}% · target &lt;1%)</strong></span>
+                    <span className="text-slate-600">Unmapped Codes: <strong className="tabular-nums text-[#5B32B0]">{paymentIntel.unmapped_code_count} ({paymentIntel.unmapped_rate_pct}% · target &lt;1%)</strong></span>
                   </div>
                 </div>
                 <table className="w-full text-xs text-left">
@@ -717,7 +715,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                   <tbody className="divide-y divide-slate-100">
                     {paymentIntel.funnel.map((f) => (
                       <tr key={f.rail}>
-                        <td className="py-2 px-4 font-semibold text-[#102F50]">{f.rail}</td>
+                        <td className="py-2 px-4 font-semibold text-[#1E153B]">{f.rail}</td>
                         <td className="py-2 px-3 text-right tabular-nums">{f.initiated.toLocaleString()}</td>
                         <td className="py-2 px-3 text-right tabular-nums">{f.authorised.toLocaleString()}</td>
                         <td className="py-2 px-3 text-right tabular-nums">{f.posted.toLocaleString()}</td>
@@ -731,9 +729,9 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
                   <div>
-                    <h3 className="text-xs font-bold text-[#102F50]">Closed G3 Failure Taxonomy (No Default to customer_error)</h3>
+                    <h3 className="text-xs font-bold text-[#1E153B]">Closed G3 Failure Taxonomy (No Default to customer_error)</h3>
                     <div className="mt-1.5 font-mono text-[10px] text-slate-600 bg-slate-50 rounded-lg p-2.5">
                       {paymentIntel.taxonomy_closed_enum.join(' | ')}
                     </div>
@@ -749,11 +747,11 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                 </div>
 
                 <div className="lg:col-span-6 space-y-4">
-                  <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-                    <h3 className="text-xs font-bold text-[#102F50]">Stuck timeout_unknown Queue</h3>
+                  <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+                    <h3 className="text-xs font-bold text-[#1E153B]">Stuck timeout_unknown Queue</h3>
                     {paymentIntel.stuck_timeout_items.map((s) => (
                       <div key={s.ref} className="rounded-lg border border-amber-200 bg-amber-50/50 p-2.5 text-xs">
-                        <div className="flex justify-between font-semibold text-[#102F50]">
+                        <div className="flex justify-between font-semibold text-[#1E153B]">
                           <span className="font-mono">{s.ref} ({s.rail})</span>
                           <span className="tabular-nums">{s.amount} · {s.age_min}m</span>
                         </div>
@@ -761,14 +759,14 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                       </div>
                     ))}
                   </div>
-                  <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+                  <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold text-[#102F50]">Social-Engineering Payment Patterns</h3>
+                      <h3 className="text-xs font-bold text-[#1E153B]">Social-Engineering Payment Patterns</h3>
                       <span className="font-mono text-[10px] text-indigo-700">payment.return_request_pattern</span>
                     </div>
                     {paymentIntel.social_engineering_patterns.map((p) => (
                       <div key={p.type} className="rounded-lg bg-slate-50 p-2.5 text-xs">
-                        <div className="flex justify-between font-semibold text-[#102F50]">
+                        <div className="flex justify-between font-semibold text-[#1E153B]">
                           <span>{p.type}</span>
                           <span className="tabular-nums text-[#C83D4B]">{p.count} events</span>
                         </div>
@@ -790,7 +788,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
             <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
                 <div className="text-xs font-mono text-slate-500">{selectedExc.ref} · {selectedExc.channel}</div>
-                <h2 className="text-base font-bold text-[#102F50] mt-0.5">{selectedExc.description}</h2>
+                <h2 className="text-base font-bold text-[#1E153B] mt-0.5">{selectedExc.description}</h2>
               </div>
               <button type="button" onClick={() => setSelectedExc(null)} className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
                 <X className="w-4 h-4" />
@@ -799,11 +797,11 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-50"><span className="text-slate-500 block">Amount</span><span className="text-base font-bold tabular-nums">{selectedExc.currency} {selectedExc.amount.toLocaleString()}</span></div>
-              <div className="p-3 rounded-xl bg-slate-50"><span className="text-slate-500 block">Current Status</span><span className="text-base font-bold text-[#1769AA]">{selectedExc.status}</span></div>
+              <div className="p-3 rounded-xl bg-slate-50"><span className="text-slate-500 block">Current Status</span><span className="text-base font-bold text-[#5B32B0]">{selectedExc.status}</span></div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200 text-xs space-y-1">
-              <div className="font-semibold text-[#102F50]">Suggested Ledger Match ({selectedExc.matchConfidence}% confidence)</div>
+            <div className="p-3.5 rounded-xl bg-[#F5F6FA] border border-slate-200 text-xs space-y-1">
+              <div className="font-semibold text-[#1E153B]">Suggested Ledger Match ({selectedExc.matchConfidence}% confidence)</div>
               <div>{selectedExc.suggestedMatchTitle} — {selectedExc.suggestedMatchMeta}</div>
               <div className="text-slate-500">{selectedExc.reason}: {selectedExc.reasonDetail}</div>
             </div>
@@ -813,7 +811,7 @@ export function OperationsView({ snapshot, onExceptionsChange, onAuditRefresh }:
                 type="button"
                 disabled={analyzing}
                 onClick={() => analyzeWithAI(selectedExc)}
-                className="w-full py-2.5 rounded-xl bg-[#102F50] hover:bg-[#1769AA] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 rounded-xl bg-[#1E153B] hover:bg-[#5B32B0] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {analyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 Run Exception Investigator Agent

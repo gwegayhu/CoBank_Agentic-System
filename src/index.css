@@ -3,34 +3,80 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-navy-950: #061429;
-  --color-navy-900: #0b203d;
-  --color-navy-800: #102f50;
-  --color-enterprise-blue: #1769aa;
-  --color-ai-blue: #3998e8;
-  --color-canvas: #f4f7fb;
-  --color-ink: #182536;
-  --color-success: #16845b;
-  --color-warning: #d99a25;
+
+  /* Core CBE Agentic Bank Brand Tokens */
+  --color-cbe-sidebar-from: #140b29;
+  --color-cbe-sidebar-to: #221342;
+  --color-cbe-sidebar-border: #2e2054;
+  --color-cbe-topbar: #160d2c;
+  --color-cbe-hero-from: #1b1438;
+  --color-cbe-hero-via: #2b1d54;
+  --color-cbe-hero-to: #3d2470;
+  --color-cbe-violet: #6d3fd1;
+  --color-cbe-violet-deep: #4e2a9b;
+  --color-cbe-gold: #f2b705;
+  --color-cbe-gold-soft: #f5d06b;
+
+  /* Back-compatible semantic palette mapped to unified indigo-violet system */
+  --color-navy-950: #140b29;
+  --color-navy-900: #1b1438;
+  --color-navy-800: #1e153b;
+  --color-enterprise-blue: #5b32b0;
+  --color-ai-blue: #7c4dff;
+  --color-canvas: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-border-hairline: #e5e7eb;
+  --color-ink: #18182e;
+  --color-ink-muted: #5b5f7a;
+  --color-success: #0d9468;
+  --color-warning: #d97706;
   --color-danger: #c83d4b;
 }
 
 :root {
   color-scheme: light;
+  --cbe-sidebar-from: #140b29;
+  --cbe-sidebar-to: #221342;
+  --cbe-sidebar-border: #2e2054;
+  --cbe-topbar: #160d2c;
+  --cbe-hero-from: #1b1438;
+  --cbe-hero-via: #2b1d54;
+  --cbe-hero-to: #3d2470;
+  --cbe-violet: #6d3fd1;
+  --cbe-gold: #f2b705;
+  --cbe-canvas: #f5f6fa;
+  --cbe-surface: #ffffff;
+  --cbe-border: #e5e7eb;
+  --cbe-ink: #18182e;
+  --cbe-radius-card: 12px;
+  --cbe-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 
 html,
 body {
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  background-color: #f4f7fb;
-  color: #182536;
+  background-color: var(--cbe-canvas);
+  color: var(--cbe-ink);
+  overflow-x: hidden;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Refined enterprise scrollbars */
+/* Reusable CBE card & table polish */
+.cbe-card {
+  background-color: var(--cbe-surface);
+  border: 1px solid var(--cbe-border);
+  border-radius: var(--cbe-radius-card);
+  box-shadow: var(--cbe-shadow-card);
+}
+
+.cbe-hero-surface {
+  background: linear-gradient(110deg, #1b1438 0%, #2b1d54 55%, #3d2470 100%);
+}
+
+/* Refined scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -50,9 +96,9 @@ body {
 }
 
 .dark-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(196, 188, 217, 0.22);
 }
 
 .dark-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(196, 188, 217, 0.42);
 }

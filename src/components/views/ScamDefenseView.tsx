@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 import type {
   ApprovalItem,
   AuditLogEntry,
@@ -354,47 +355,39 @@ export function ScamDefenseView({ onFraudUpdate, onApprovalsUpdate, onToast }: P
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <span>Domain 11</span>
-            <span>·</span>
-            <span>Customer Protection</span>
-            <span>·</span>
-            <span>Synthetic Demo</span>
-          </div>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">Scam Defense & Real-Time Intervention</h2>
-        </div>
+      <PageHeader
+        variant="hero"
+        eyebrow="Customer Protection · Scam Defense"
+        title="Scam Defense & Real-Time Intervention"
+      />
 
-        <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
-          {(
-            [
-              ['scorer', 'Real-Time Scorer', Zap],
-              ['intake', 'Multilingual Intake', Globe],
-              ['flow', 'Fund-Flow Tracer', GitBranch],
-              ['check', 'Scam Check (11.11)', SearchCheck],
-              ['registry', 'Registry (11.12)', FileCheck2],
-              ['staff', 'Staff & Agents (11.13–14)', UserCheck],
-              ['bec', 'Corporate BEC (11.15)', Building2],
-              ['chain', 'Attack Chain', Layers],
-              ['agents', `${agents.length || 15} Agents & Campaigns`, ShieldCheck],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                tab === id
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
+      <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl bg-slate-200/70 p-1 w-fit">
+        {(
+          [
+            ['scorer', 'Real-Time Scorer', Zap],
+            ['intake', 'Multilingual Intake', Globe],
+            ['flow', 'Fund-Flow Tracer', GitBranch],
+            ['check', 'Scam Check (11.11)', SearchCheck],
+            ['registry', 'Registry (11.12)', FileCheck2],
+            ['staff', 'Staff & Agents (11.13–14)', UserCheck],
+            ['bec', 'Corporate BEC (11.15)', Building2],
+            ['chain', 'Attack Chain', Layers],
+            ['agents', `${agents.length || 15} Agents & Campaigns`, ShieldCheck],
+          ] as const
+        ).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              tab === id
+                ? 'bg-white text-[#1E153B] shadow-xs'
+                : 'text-slate-600 hover:text-[#1E153B]'
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </button>
+        ))}
       </div>
 
       <DynamicIfrrPanel
@@ -897,7 +890,7 @@ export function ScamDefenseView({ onFraudUpdate, onApprovalsUpdate, onToast }: P
             <div>
               <h3 className="text-sm font-bold text-slate-900">Scam Check Assistant (11.11)</h3>
               <p className="mt-0.5 text-xs text-slate-500">
-                Checks messages, phone numbers, domains, and handles against the signed registry and scam indicators. Strictly never outputs &quot;safe&quot;.
+                Checks messages, phone numbers, web addresses, and handles against the signed registry and scam indicators. Strictly never outputs &quot;safe&quot;.
               </p>
             </div>
             <label className="block text-xs font-medium text-slate-600">
@@ -1017,7 +1010,7 @@ export function ScamDefenseView({ onFraudUpdate, onApprovalsUpdate, onToast }: P
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white lg:col-span-8">
             <div className="border-b border-slate-200 px-5 py-3.5">
               <h3 className="text-sm font-bold text-slate-900">Signed Verified Communications Registry (11.12)</h3>
-              <p className="text-xs text-slate-500">Single source of truth for official short codes, domains, sender IDs, and callback numbers.</p>
+              <p className="text-xs text-slate-500">Single source of truth for official short codes, web addresses, sender IDs, and callback numbers.</p>
             </div>
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -1062,7 +1055,7 @@ export function ScamDefenseView({ onFraudUpdate, onApprovalsUpdate, onToast }: P
                 <option value="phone">phone</option>
                 <option value="short_code">short_code</option>
                 <option value="sms_sender_id">sms_sender_id</option>
-                <option value="domain">domain</option>
+                <option value="domain">website / URL</option>
                 <option value="telegram">telegram</option>
                 <option value="whatsapp">whatsapp</option>
                 <option value="email_domain">email_domain</option>
@@ -1393,7 +1386,7 @@ export function ScamDefenseView({ onFraudUpdate, onApprovalsUpdate, onToast }: P
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="rounded-xl border border-slate-200 bg-white lg:col-span-7">
             <div className="border-b border-slate-200 px-5 py-3.5">
-              <h3 className="text-sm font-bold text-slate-900">15 Specialized Scam-Defense Agents (Domain 11)</h3>
+              <h3 className="text-sm font-bold text-slate-900">15 Specialized Scam-Defense Agents</h3>
             </div>
             <div className="divide-y divide-slate-100">
               {agents.map((a) => (

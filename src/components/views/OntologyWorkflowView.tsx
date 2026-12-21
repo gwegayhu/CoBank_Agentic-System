@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import type { AuditLogEntry } from '../../types/banking';
+import { PageHeader } from '../ui/DesignSystem';
 import {
   OntologyGraphBrowser,
   type OntConceptFull,
@@ -26,6 +27,12 @@ import {
   type OntLabelFull,
   type OntStandardFull,
 } from '../OntologyGraphBrowser';
+import {
+  WorkflowPipelineView,
+  type PipelineCheckpoint,
+  type PipelineIssue,
+  type PipelineSpec,
+} from '../WorkflowPipelineView';
 
 interface Props {
   onAuditUpdate: (auditLogs: AuditLogEntry[]) => void;
@@ -88,38 +95,12 @@ interface LoadedOntPayload {
 }
 
 interface WorkflowListItem {
-  spec: {
-    workflow_id: string;
-    agent_id: string;
-    title: string;
-    version: number;
-    ontology_release_ref: string;
-    state_schema: string;
-    budgets: { max_steps: number; max_seconds: number; max_tokens: number; max_cost: string };
-    checkpoint: string;
-    entry: string;
-    nodes: { id: string; label?: string; type: string; tool?: string; reads: string[]; writes: string[]; timeout_s: number; ontology: { concepts_in: string[]; concepts_out: string[] } }[];
-    edges: { from: string; to: string; when?: string; kind: string; label?: string }[];
-    interrupts: { node: string; role: string; sla: string; on_timeout: string }[];
-    terminals: string[];
-    guards: { forbid_tools: string[] };
-  };
+  spec: PipelineSpec;
   mermaid: string;
-  issues: { severity: string; rule: string; message: string }[];
+  issues: PipelineIssue[];
 }
 
-interface WorkflowCheckpoint {
-  execution_key: string;
-  workflow_id: string;
-  agent_id: string;
-  ontology_release_id: string;
-  current_node: string;
-  terminal: string | null;
-  status: string;
-  degraded: boolean;
-  steps_executed: { node_id: string; type: string; status: string; duration_ms: number; inputs_hash: string; outputs_hash: string; note: string }[];
-  created_at: string;
-}
+type WorkflowCheckpoint = PipelineCheckpoint;
 
 interface EvalReport {
   ran_at: string;
@@ -136,18 +117,6 @@ interface EvalReport {
   sme_tasks?: { category: string; count: number; owner_role: string; sample_items: string[] }[];
   part8_checklist?: { item: string; done: boolean; note: string }[];
 }
-
-const NODE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-  tool: { bg: '#eff6ff', border: '#1d4ed8', text: '#1e3a8a' },
-  rule: { bg: '#f0fdf4', border: '#15803d', text: '#14532d' },
-  llm: { bg: '#f5f3ff', border: '#6d28d9', text: '#4c1d95' },
-  router: { bg: '#fffbeb', border: '#d97706', text: '#78350f' },
-  human_gate: { bg: '#fef2f2', border: '#dc2626', text: '#7f1d1d' },
-  verifier: { bg: '#ecfeff', border: '#0e7490', text: '#164e63' },
-  compensate: { bg: '#fff7ed', border: '#c2410c', text: '#7c2d12' },
-  parallel_fanout: { bg: '#f1f5f9', border: '#475569', text: '#0f172a' },
-  join: { bg: '#f1f5f9', border: '#475569', text: '#0f172a' },
-};
 
 export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
   const [tab, setTab] = useState<TabKey>('overview');
@@ -240,7 +209,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       const res = await apiFetch<EvalReport>('/api/v1/ontology/evals/run');
       setEvalReport(res);
       onToast(
-        `Vol 7 Suite: ${res.summary.cq_passed}/${res.summary.cq_total} CQs, ${res.summary.constraints_blocked_ok}/${res.summary.constraints_total} constraints blocked`,
+        `Governance Suite: ${res.summary.cq_passed}/${res.summary.cq_total} CQs, ${res.summary.constraints_blocked_ok}/${res.summary.constraints_total} constraints blocked`,
         res.all_passed ? 'success' : 'danger'
       );
     } catch (err) {
@@ -379,39 +348,38 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Workflows &amp; Ontology Knowledge Graph</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Volume 7 — Isolated YAML ontologies, governed SKOS crosswalks, multilingual label guard, and compiled executable workflows (PostgreSQL DDL ready)
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              loadOverview();
-              loadNamespace(selectedNs);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-[#102F50] hover:bg-slate-50 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab('evals');
-              runEval();
-            }}
-            disabled={runningEval}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1769AA] text-white text-xs font-semibold hover:bg-[#14588F] disabled:opacity-60 cursor-pointer"
-          >
-            <ClipboardCheck className="w-3.5 h-3.5" />
-            {runningEval ? 'Running Suite...' : 'Run Vol 7 Suite'}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Workflows & Ontology Knowledge Graph"
+        subtitle="Isolated YAML ontologies, governed SKOS crosswalks, multilingual label guard, and compiled executable workflows (PostgreSQL DDL ready)"
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                loadOverview();
+                loadNamespace(selectedNs);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer backdrop-blur-xs transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab('evals');
+                runEval();
+              }}
+              disabled={runningEval}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F2B705] hover:bg-[#FFCA2C] text-[#1B1438] text-xs font-bold disabled:opacity-60 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            >
+              <ClipboardCheck className="w-3.5 h-3.5" />
+              {runningEval ? 'Running Suite...' : 'Run Governance Suite'}
+            </button>
+          </div>
+        }
+      />
 
       {/* Sub-navigation Tabs */}
       <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/70 w-fit">
@@ -429,7 +397,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
             type="button"
             onClick={() => setTab(key)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              tab === key ? 'bg-white text-[#102F50] shadow-xs' : 'text-slate-600 hover:text-[#102F50]'
+              tab === key ? 'bg-white text-[#1E153B] shadow-xs' : 'text-slate-600 hover:text-[#1E153B]'
             }`}
           >
             <Icon className="w-3.5 h-3.5" />
@@ -442,33 +410,33 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       {tab === 'overview' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white rounded-2xl border border-slate-200 p-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4">
               <div className="text-[11px] font-medium text-slate-500">Ontology Namespaces</div>
-              <div className="text-2xl font-bold text-[#102F50] tabular-nums mt-1">{summaries.length}</div>
+              <div className="text-2xl font-bold text-[#1E153B] tabular-nums mt-1">{summaries.length}</div>
               <div className="text-[11px] text-slate-500 mt-0.5">1 orchestrator + 5 pilots</div>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200 p-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4">
               <div className="text-[11px] font-medium text-slate-500">Governed Concepts</div>
-              <div className="text-2xl font-bold text-[#102F50] tabular-nums mt-1">{totalConcepts}</div>
+              <div className="text-2xl font-bold text-[#1E153B] tabular-nums mt-1">{totalConcepts}</div>
               <div className="text-[11px] text-slate-500 mt-0.5">{totalCQs} executable competency tests</div>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200 p-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4">
               <div className="text-[11px] font-medium text-slate-500">Crosswalks Approved</div>
               <div className="text-2xl font-bold text-emerald-700 tabular-nums mt-1">
                 {approvedCrosswalks}/{crosswalks.length}
               </div>
               <div className="text-[11px] text-slate-500 mt-0.5">Fail-closed runtime translation</div>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200 p-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4">
               <div className="text-[11px] font-medium text-slate-500">Compiled Workflows</div>
-              <div className="text-2xl font-bold text-[#1769AA] tabular-nums mt-1">{workflows.length}</div>
+              <div className="text-2xl font-bold text-[#5B32B0] tabular-nums mt-1">{workflows.length}</div>
               <div className="text-[11px] text-slate-500 mt-0.5">YAML → Mermaid + Docs + Runtime</div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#102F50]">Namespace Releases &amp; Language Coverage</h2>
+              <h2 className="text-sm font-bold text-[#1E153B]">Namespace Releases &amp; Language Coverage</h2>
               <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
                 Local-language labels start machine_draft
               </span>
@@ -501,7 +469,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                       className="hover:bg-slate-50 cursor-pointer"
                     >
                       <td className="px-4 py-2.5">
-                        <div className="font-bold text-[#102F50] font-mono">{s.meta.prefix}</div>
+                        <div className="font-bold text-[#1E153B] font-mono">{s.meta.prefix}</div>
                         <div className="text-[11px] text-slate-500">{s.meta.agent_id}</div>
                       </td>
                       <td className="px-3 py-2.5 font-mono text-[11px] text-slate-600">{s.release_id}</td>
@@ -515,7 +483,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                       </td>
                       {(['en', 'am', 'om', 'ti', 'so'] as const).map((lang) => (
                         <td key={lang} className="px-2 py-2.5 text-center tabular-nums text-[11px]">
-                          <span className={s.coverage[lang]?.labeled ? 'font-semibold text-[#102F50]' : 'text-slate-400'}>
+                          <span className={s.coverage[lang]?.labeled ? 'font-semibold text-[#1E153B]' : 'text-slate-400'}>
                             {s.coverage[lang]?.labeled ?? 0}
                           </span>
                         </td>
@@ -527,12 +495,12 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-4">
-            <h2 className="text-sm font-bold text-[#102F50] mb-2">Release History (Immutable SHA-256 Hashes)</h2>
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <h2 className="text-sm font-bold text-[#1E153B] mb-2">Release History (Immutable SHA-256 Hashes)</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
               {releaseHistory.slice(0, 6).map((r) => (
                 <div key={r.release_id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
-                  <div className="font-mono font-bold text-[#102F50]">{r.release_id}</div>
+                  <div className="font-mono font-bold text-[#1E153B]">{r.release_id}</div>
                   <div className="text-[11px] text-slate-500 mt-1">
                     {r.concept_count} concepts · {r.edge_count} edges · hash <span className="font-mono">{r.content_hash.slice(0, 10)}</span>
                   </div>
@@ -546,7 +514,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       {/* ONTOLOGY BROWSER */}
       {tab === 'browser' && ontData && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 p-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {summaries.map((s) => (
                 <button
@@ -554,7 +522,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                   type="button"
                   onClick={() => setSelectedNs(s.meta.prefix)}
                   className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-lg cursor-pointer ${
-                    selectedNs === s.meta.prefix ? 'bg-[#102F50] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    selectedNs === s.meta.prefix ? 'bg-[#1E153B] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
                   {s.meta.prefix}
@@ -570,7 +538,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                   onChange={(e) => setResolveInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleResolve()}
                   placeholder="Test resolve_term (EN, አማርኛ, Afaan Oromo)..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-[#1769AA]"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-[#5B32B0]"
                 />
               </div>
               <select
@@ -587,7 +555,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
               <button
                 type="button"
                 onClick={handleResolve}
-                className="px-3 py-1.5 rounded-lg bg-[#1769AA] text-white text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#5B32B0] text-white text-xs font-semibold cursor-pointer"
               >
                 Resolve
               </button>
@@ -595,9 +563,9 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
           </div>
 
           {resolveResult && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#102F50]">
+                <span className="font-bold text-[#1E153B]">
                   resolve_term Result {resolveResult.abstained ? '— ABSTAINED (below 0.45 threshold)' : ''}
                 </span>
                 <span className="font-mono text-[11px] text-slate-500">{resolveResult.latency_ms} ms</span>
@@ -613,10 +581,10 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                       key={c.concept_id}
                       type="button"
                       onClick={() => setSelectedConcept(c.concept_id.split(':').pop() ?? c.concept_id)}
-                      className="text-left rounded-lg border border-slate-200 p-2.5 text-xs hover:border-[#1769AA] hover:bg-blue-50/40 transition-colors cursor-pointer"
+                      className="text-left rounded-lg border border-slate-200 p-2.5 text-xs hover:border-[#5B32B0] hover:bg-blue-50/40 transition-colors cursor-pointer"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-[#102F50]">{c.concept_id}</span>
+                        <span className="font-mono font-bold text-[#1E153B]">{c.concept_id}</span>
                         <span className="font-mono text-[11px] text-emerald-700 font-semibold">{Math.round(c.confidence * 100)}%</span>
                       </div>
                       <div className="text-[11px] text-slate-600 mt-0.5">{c.definition_en}</div>
@@ -644,13 +612,13 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
           />
 
           {/* Constraints on namespace */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4">
-            <h3 className="text-xs font-bold text-[#102F50] mb-2">Namespace Constraints ({ontData.ontology.constraints.length})</h3>
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <h3 className="text-xs font-bold text-[#1E153B] mb-2">Namespace Constraints ({ontData.ontology.constraints.length})</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
               {ontData.ontology.constraints.map((c) => (
                 <div key={c.id} className="rounded-lg border border-slate-200 px-3 py-2 text-xs flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[#102F50]">
+                    <div className="font-mono font-bold text-[#1E153B]">
                       {c.id} <span className="font-normal text-slate-500">({c.kind} on {c.concept})</span>
                     </div>
                     <div className="text-[11px] text-slate-600 mt-0.5">{c.description}</div>
@@ -672,7 +640,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       {/* LABEL REVIEW QUEUE */}
       {tab === 'labels' && ontData && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {summaries.map((s) => (
                 <button
@@ -680,7 +648,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                   type="button"
                   onClick={() => setSelectedNs(s.meta.prefix)}
                   className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-lg cursor-pointer ${
-                    selectedNs === s.meta.prefix ? 'bg-[#102F50] text-white' : 'bg-slate-100 text-slate-600'
+                    selectedNs === s.meta.prefix ? 'bg-[#1E153B] text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {s.meta.prefix}
@@ -694,7 +662,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                   type="button"
                   onClick={() => setLabelLangFilter(lg)}
                   className={`px-2 py-1 text-xs font-semibold rounded-md uppercase cursor-pointer ${
-                    labelLangFilter === lg ? 'bg-[#1769AA] text-white' : 'bg-slate-100 text-slate-600'
+                    labelLangFilter === lg ? 'bg-[#5B32B0] text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {lg}
@@ -704,10 +672,10 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
           </div>
 
           {custCheckResult && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white rounded-xl border border-slate-200 p-3.5 text-xs flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="font-bold text-[#102F50]">Customer-Facing Label Guard Output:</span>{' '}
-                <span className="font-mono text-[#1769AA]">&quot;{custCheckResult.text}&quot;</span> ({custCheckResult.lang})
+                <span className="font-bold text-[#1E153B]">Customer-Facing Label Guard Output:</span>{' '}
+                <span className="font-mono text-[#5B32B0]">&quot;{custCheckResult.text}&quot;</span> ({custCheckResult.lang})
                 <span className="text-slate-500 ml-2">— {custCheckResult.reason}</span>
               </div>
               <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold ${custCheckResult.fallback_used ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`}>
@@ -716,7 +684,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
             </div>
           )}
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 text-slate-600 text-[11px]">
@@ -734,7 +702,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                     .filter((l) => labelLangFilter === 'all' || l.lang === labelLangFilter)
                     .map((lbl, idx) => (
                       <tr key={`${lbl.concept}-${lbl.lang}-${idx}`} className="hover:bg-slate-50">
-                        <td className="px-4 py-2 font-mono font-semibold text-[#102F50]">{lbl.concept}</td>
+                        <td className="px-4 py-2 font-mono font-semibold text-[#1E153B]">{lbl.concept}</td>
                         <td className="px-3 py-2 uppercase text-slate-600">
                           {lbl.lang} <span className="text-slate-400">({lbl.script})</span>
                         </td>
@@ -792,15 +760,15 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       {/* CROSSWALKS & STANDARDS */}
       {tab === 'crosswalks' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#102F50]">Interactive Fail-Closed Crosswalk Translator</h2>
+          <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1E153B]">Interactive Fail-Closed Crosswalk Translator</h2>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
               <input value={cwSrc} onChange={(e) => setCwSrc(e.target.value)} className="px-2.5 py-1.5 text-xs font-mono border border-slate-200 rounded-lg" placeholder="src_ns" />
               <input value={cwDst} onChange={(e) => setCwDst(e.target.value)} className="px-2.5 py-1.5 text-xs font-mono border border-slate-200 rounded-lg" placeholder="dst_ns" />
               <input value={cwPayload} onChange={(e) => setCwPayload(e.target.value)} className="px-2.5 py-1.5 text-xs font-mono border border-slate-200 rounded-lg md:col-span-2" placeholder='{"field": "value"}' />
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={handleCwTest} className="px-3 py-1.5 rounded-lg bg-[#1769AA] text-white text-xs font-semibold cursor-pointer">
+              <button type="button" onClick={handleCwTest} className="px-3 py-1.5 rounded-lg bg-[#5B32B0] text-white text-xs font-semibold cursor-pointer">
                 Translate Payload
               </button>
               <button
@@ -823,8 +791,8 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100 text-sm font-bold text-[#102F50]">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 text-sm font-bold text-[#1E153B]">
               Governed SKOS Crosswalks ({crosswalks.length})
             </div>
             <div className="overflow-x-auto">
@@ -842,7 +810,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                 <tbody className="divide-y divide-slate-100">
                   {crosswalks.map((cw) => (
                     <tr key={cw.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2 font-mono font-semibold text-[#102F50]">{cw.id}</td>
+                      <td className="px-4 py-2 font-mono font-semibold text-[#1E153B]">{cw.id}</td>
                       <td className="px-3 py-2 font-mono text-[11px]">{cw.source_ns}.{cw.source_field}</td>
                       <td className="px-3 py-2 font-mono text-[11px] text-blue-700">{cw.relation}</td>
                       <td className="px-3 py-2 font-mono text-[11px]">{cw.target_ns}.{cw.target_field}</td>
@@ -873,12 +841,12 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
           </div>
 
           {ontData && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#102F50]">Standards Anchors Queue ({selectedNs})</h2>
+                <h2 className="text-sm font-bold text-[#1E153B]">Standards Anchors Queue ({selectedNs})</h2>
                 <div className="flex gap-1">
                   {summaries.map((s) => (
-                    <button key={s.meta.prefix} type="button" onClick={() => setSelectedNs(s.meta.prefix)} className={`px-2 py-0.5 text-[11px] font-mono rounded cursor-pointer ${selectedNs === s.meta.prefix ? 'bg-[#102F50] text-white' : 'bg-slate-100 text-slate-600'}`}>
+                    <button key={s.meta.prefix} type="button" onClick={() => setSelectedNs(s.meta.prefix)} className={`px-2 py-0.5 text-[11px] font-mono rounded cursor-pointer ${selectedNs === s.meta.prefix ? 'bg-[#1E153B] text-white' : 'bg-slate-100 text-slate-600'}`}>
                       {s.meta.prefix}
                     </button>
                   ))}
@@ -888,7 +856,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                 {ontData.ontology.standards.map((std, i) => (
                   <div key={i} className="rounded-lg border border-slate-200 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-mono font-bold text-[#102F50]">{std.standard}</span>
+                      <span className="font-mono font-bold text-[#1E153B]">{std.standard}</span>
                       <span className="mx-1.5 text-slate-300">|</span>
                       <span className="font-mono text-slate-700">{std.ref_id}</span>
                       <span className="text-[11px] text-slate-500 ml-2">({std.concept}, {std.match_type})</span>
@@ -898,7 +866,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                         {std.verification}{std.verified_by ? ` · ${std.verified_by}` : ''}
                       </span>
                       {std.verification === 'proposed' && (
-                        <button type="button" onClick={() => handleVerifyStandard(std, 'verified')} className="px-2 py-1 text-[10.5px] font-semibold rounded bg-[#1769AA] text-white cursor-pointer">
+                        <button type="button" onClick={() => handleVerifyStandard(std, 'verified')} className="px-2 py-1 text-[10.5px] font-semibold rounded bg-[#5B32B0] text-white cursor-pointer">
                           SME Verify
                         </button>
                       )}
@@ -914,7 +882,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       {/* WORKFLOWS & DIAGRAMS */}
       {tab === 'workflows' && activeWorkflow && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               {workflows.map((w) => (
                 <button
@@ -925,7 +893,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                     setSimResult(null);
                   }}
                   className={`px-2.5 py-1 text-xs font-semibold rounded-lg cursor-pointer ${
-                    activeWorkflow.spec.workflow_id === w.spec.workflow_id ? 'bg-[#102F50] text-white' : 'bg-slate-100 text-slate-600'
+                    activeWorkflow.spec.workflow_id === w.spec.workflow_id ? 'bg-[#1E153B] text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {w.spec.workflow_id}
@@ -947,7 +915,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
               <button
                 type="button"
                 onClick={handleSimulateWorkflow}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1769AA] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5B32B0] text-white text-xs font-semibold cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 Simulate
@@ -955,85 +923,59 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-[#102F50]">{activeWorkflow.spec.title}</h2>
-                <div className="text-[11px] text-slate-500 font-mono">
-                  {activeWorkflow.spec.workflow_id} · ontology: {activeWorkflow.spec.ontology_release_ref} · checkpoint: {activeWorkflow.spec.checkpoint}
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-[10.5px]">
-                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">max_steps: {activeWorkflow.spec.budgets.max_steps}</span>
-                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">forbid: {activeWorkflow.spec.guards.forbid_tools.join(', ')}</span>
-                <span className={`px-2 py-0.5 rounded font-semibold ${activeWorkflow.issues.filter((i) => i.severity === 'error').length === 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700'}`}>
-                  {activeWorkflow.issues.filter((i) => i.severity === 'error').length} structural errors
+          <WorkflowPipelineView
+            spec={activeWorkflow.spec}
+            issues={activeWorkflow.issues}
+            simResult={simResult}
+            onWorkflowUpdated={(updated) => {
+              setWorkflows((prev) =>
+                prev.map((w) =>
+                  w.spec.workflow_id === updated.spec.workflow_id
+                    ? { spec: updated.spec, mermaid: updated.mermaid, issues: updated.issues }
+                    : w
+                )
+              );
+              if (updated.auditLogs) onAuditUpdate(updated.auditLogs);
+            }}
+            onToast={onToast}
+          />
+
+          {simResult && (
+            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-[#1E153B]">
+                  Checkpoint {simResult.execution_key} — Status: <span className="font-mono">{simResult.status}</span>
+                  {simResult.terminal ? ` (terminal: ${simResult.terminal})` : ''}
                 </span>
+                <span className="text-[11px] font-mono text-slate-500">ontology: {simResult.ontology_release_id}</span>
               </div>
-            </div>
-
-            {/* Visual Node Pipeline */}
-            <div className="flex flex-wrap items-center gap-2 py-2">
-              {activeWorkflow.spec.nodes.map((n, idx) => {
-                const c = NODE_COLORS[n.type] ?? NODE_COLORS.tool;
-                return (
-                  <div key={n.id} className="flex items-center gap-2">
-                    <div
-                      className="rounded-xl border px-3 py-2 text-xs min-w-[140px]"
-                      style={{ backgroundColor: c.bg, borderColor: c.border, color: c.text }}
-                    >
-                      <div className="text-[10px] font-bold uppercase opacity-75">{n.type}</div>
-                      <div className="font-semibold leading-snug">{n.label ?? n.id}</div>
-                      <div className="text-[10px] font-mono opacity-70 mt-0.5">{n.id}</div>
-                    </div>
-                    {idx < activeWorkflow.spec.nodes.length - 1 && (
-                      <span className="text-slate-300 font-bold">→</span>
-                    )}
+              <div className="space-y-1">
+                {simResult.steps_executed.map((st, idx) => (
+                  <div key={idx} className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-[#1E153B]">
+                      {idx + 1}. {st.node_id} <span className="text-slate-400">({st.type})</span>
+                    </span>
+                    <span className="text-slate-600">{st.note}</span>
+                    <span className="font-mono text-[10px] text-slate-400">in:{st.inputs_hash} out:{st.outputs_hash}</span>
                   </div>
-                );
-              })}
-              <div className="rounded-full bg-[#102F50] text-white px-3 py-1.5 text-[11px] font-mono">
-                terminals: {activeWorkflow.spec.terminals.join(' | ')}
+                ))}
               </div>
             </div>
+          )}
 
-            {simResult && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-[#102F50]">
-                    Checkpoint {simResult.execution_key} — Status: <span className="font-mono">{simResult.status}</span>
-                    {simResult.terminal ? ` (terminal: ${simResult.terminal})` : ''}
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-500">ontology: {simResult.ontology_release_id}</span>
-                </div>
-                <div className="space-y-1">
-                  {simResult.steps_executed.map((st, idx) => (
-                    <div key={idx} className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono font-semibold text-[#102F50]">
-                        {idx + 1}. {st.node_id} <span className="text-slate-400">({st.type})</span>
-                      </span>
-                      <span className="text-slate-600">{st.note}</span>
-                      <span className="font-mono text-[10px] text-slate-400">in:{st.inputs_hash} out:{st.outputs_hash}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <details className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <summary className="text-xs font-bold text-[#102F50] cursor-pointer">Generated Mermaid Source (workflow.mmd)</summary>
-              <pre className="mt-2 text-[11px] font-mono text-slate-700 overflow-x-auto whitespace-pre">{activeWorkflow.mermaid}</pre>
-            </details>
-          </div>
+          <details className="rounded-xl border border-slate-200 bg-white p-3.5">
+            <summary className="text-xs font-bold text-[#1E153B] cursor-pointer">Generated Mermaid Source (workflow.mmd)</summary>
+            <pre className="mt-2 text-[11px] font-mono text-slate-700 overflow-x-auto whitespace-pre bg-slate-50 border border-slate-100 rounded-xl p-3">{activeWorkflow.mermaid}</pre>
+          </details>
 
           {checkpoints.length > 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4">
-              <h3 className="text-xs font-bold text-[#102F50] mb-2">Recent Checkpoints ({checkpoints.length})</h3>
+            <div className="bg-white rounded-xl border border-slate-200 p-4">
+              <h3 className="text-xs font-bold text-[#1E153B] mb-2">Recent Checkpoints ({checkpoints.length})</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {checkpoints.slice(0, 6).map((cp) => (
                   <div key={cp.execution_key} className="rounded-lg border border-slate-200 p-2.5 text-xs flex items-center justify-between">
                     <div>
-                      <div className="font-mono font-semibold text-[#102F50]">{cp.execution_key}</div>
+                      <div className="font-mono font-semibold text-[#1E153B]">{cp.execution_key}</div>
                       <div className="text-[11px] text-slate-500">{cp.workflow_id} · {cp.steps_executed.length} steps</div>
                     </div>
                     <span className="text-[10.5px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">{cp.status}</span>
@@ -1048,10 +990,10 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       {/* COMPETENCY & EVALS */}
       {tab === 'evals' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#1769AA]" />
-              <span className="text-xs font-bold text-[#102F50]">Ethiopian ↔ Gregorian Calendar &amp; Fiscal Year Tester</span>
+              <Calendar className="w-4 h-4 text-[#5B32B0]" />
+              <span className="text-xs font-bold text-[#1E153B]">Ethiopian ↔ Gregorian Calendar &amp; Fiscal Year Tester</span>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -1060,7 +1002,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                 onChange={(e) => setIsoDate(e.target.value)}
                 className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
               />
-              <button type="button" onClick={handleCalendarConvert} className="px-3 py-1.5 rounded-lg bg-[#102F50] text-white text-xs font-semibold cursor-pointer">
+              <button type="button" onClick={handleCalendarConvert} className="px-3 py-1.5 rounded-lg bg-[#1E153B] text-white text-xs font-semibold cursor-pointer">
                 Convert
               </button>
             </div>
@@ -1068,7 +1010,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
               <div className="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span>
                   <span className="font-mono font-semibold">{calResult.gregorian}</span> →{' '}
-                  <span className="font-mono font-bold text-[#1769AA]">{calResult.ethiopian.formatted}</span> ·{' '}
+                  <span className="font-mono font-bold text-[#5B32B0]">{calResult.ethiopian.formatted}</span> ·{' '}
                   <span className="font-semibold">{calResult.fiscalYear} {calResult.fiscalQuarter}</span>
                 </span>
                 <span className="text-[10.5px] text-amber-800">{calResult.conventionNote}</span>
@@ -1077,18 +1019,18 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
           </div>
 
           {!evalReport ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
-              <div className="text-sm font-bold text-[#102F50]">Execute Volume 8 Acceptance &amp; Regression Suite</div>
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
+              <div className="text-sm font-bold text-[#1E153B]">Execute Acceptance &amp; Regression Suite</div>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Runs all competency questions, block constraint violation fixtures, Part 7 crosswalk valid/edge/unmapped tests, 600+ multilingual term-resolution phrases, 9 workflow graphs &amp; fault-injection tests, Mermaid diagram sync, and calendar round-trip verification.
+                Runs all competency questions, block constraint violation fixtures, crosswalk valid/edge/unmapped tests, 600+ multilingual term-resolution phrases, 9 workflow graphs &amp; fault-injection tests, Mermaid diagram sync, and calendar round-trip verification.
               </p>
               <button
                 type="button"
                 onClick={runEval}
                 disabled={runningEval}
-                className="px-4 py-2 rounded-lg bg-[#1769AA] text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#5B32B0] text-white text-xs font-semibold cursor-pointer"
               >
-                {runningEval ? 'Running Suite...' : 'Run Full Volume 8 Eval Suite'}
+                {runningEval ? 'Running Suite...' : 'Run Full Eval Suite'}
               </button>
             </div>
           ) : (
@@ -1101,7 +1043,7 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                   ['Term Resolution (T1/T3)', `${evalReport.summary.term_resolution_top1_pct}% / ${evalReport.summary.term_resolution_top3_pct ?? evalReport.summary.term_resolution_top1_pct}%`, Number(evalReport.summary.term_resolution_top1_pct) >= 85],
                   ['Diagram Sync & Guard', evalReport.summary.diagram_sync_ok && evalReport.summary.customer_label_guard_ok ? 'PASS' : 'FAIL', Boolean(evalReport.summary.diagram_sync_ok && evalReport.summary.customer_label_guard_ok)],
                 ].map(([label, val, ok]) => (
-                  <div key={String(label)} className="bg-white rounded-2xl border border-slate-200 p-3.5">
+                  <div key={String(label)} className="bg-white rounded-xl border border-slate-200 p-3.5">
                     <div className="text-[11px] text-slate-500">{label}</div>
                     <div className={`text-xl font-bold tabular-nums mt-1 ${ok ? 'text-emerald-700' : 'text-rose-700'}`}>{val}</div>
                   </div>
@@ -1109,14 +1051,14 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
               </div>
 
               {evalReport.term_resolution_by_lang && evalReport.term_resolution_by_lang.length > 0 && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                  <h3 className="text-xs font-bold text-[#102F50] mb-2">
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <h3 className="text-xs font-bold text-[#1E153B] mb-2">
                     Term-Resolution Accuracy by Language ({evalReport.summary.term_resolution_total} total phrases)
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                     {evalReport.term_resolution_by_lang.map((row) => (
                       <div key={row.lang} className="rounded-xl border border-slate-200 p-3 text-xs">
-                        <div className="font-mono font-bold uppercase text-[#102F50]">{row.lang}</div>
+                        <div className="font-mono font-bold uppercase text-[#1E153B]">{row.lang}</div>
                         <div className="text-[11px] text-slate-500">{row.total} phrases</div>
                         <div className="mt-1 font-semibold tabular-nums text-emerald-700">
                           Top-1: {row.top1_pct}% · Top-3: {row.top3_pct}%
@@ -1128,14 +1070,14 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
               )}
 
               {evalReport.part8_checklist && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                  <h3 className="text-xs font-bold text-[#102F50] mb-2">Volume 8 Part 8 Deliverables Checklist</h3>
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <h3 className="text-xs font-bold text-[#1E153B] mb-2">Deliverables Checklist</h3>
                   <div className="space-y-1.5">
                     {evalReport.part8_checklist.map((item) => (
                       <div key={item.item} className="flex items-start gap-2 text-xs rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
                         {item.done ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />}
                         <div>
-                          <div className="font-semibold text-[#102F50]">{item.item}</div>
+                          <div className="font-semibold text-[#1E153B]">{item.item}</div>
                           <div className="text-[11px] text-slate-500">{item.note}</div>
                         </div>
                       </div>
@@ -1145,13 +1087,13 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
               )}
 
               {evalReport.sme_tasks && (
-                <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                  <h3 className="text-xs font-bold text-[#102F50] mb-2">SME Verification Task Queue (Proposed / Draft Items)</h3>
+                <div className="bg-white rounded-xl border border-slate-200 p-4">
+                  <h3 className="text-xs font-bold text-[#1E153B] mb-2">SME Verification Task Queue (Proposed / Draft Items)</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {evalReport.sme_tasks.map((task) => (
                       <div key={task.category} className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-bold text-[#102F50]">{task.category}</span>
+                          <span className="font-mono font-bold text-[#1E153B]">{task.category}</span>
                           <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold text-[10.5px]">{task.count} open</span>
                         </div>
                         <div className="text-[11px] text-slate-600 mt-0.5">Owner: {task.owner_role}</div>
@@ -1164,13 +1106,13 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                 </div>
               )}
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                <h3 className="text-xs font-bold text-[#102F50] mb-2">IFRR Ontology Health Signals (OT-01 to OT-06)</h3>
+              <div className="bg-white rounded-xl border border-slate-200 p-4">
+                <h3 className="text-xs font-bold text-[#1E153B] mb-2">IFRR Ontology Health Signals (OT-01 to OT-06)</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   {evalReport.ot_ifrr_signals.map((sig) => (
                     <div key={sig.rule_id} className="rounded-xl border border-slate-200 p-3 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-[#102F50]">{sig.rule_id}</span>
+                        <span className="font-mono font-bold text-[#1E153B]">{sig.rule_id}</span>
                         <span className={`text-[10.5px] font-semibold px-1.5 py-0.5 rounded ${sig.status === 'ok' ? 'bg-emerald-50 text-emerald-700' : sig.status === 'warning' ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-700'}`}>
                           {sig.metric_value}
                         </span>
@@ -1182,14 +1124,14 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                <h3 className="text-xs font-bold text-[#102F50] mb-2">Constraint Fixture Enforcement ({evalReport.constraint_tests.length})</h3>
+              <div className="bg-white rounded-xl border border-slate-200 p-4">
+                <h3 className="text-xs font-bold text-[#1E153B] mb-2">Constraint Fixture Enforcement ({evalReport.constraint_tests.length})</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                   {evalReport.constraint_tests.map((ct) => (
                     <div key={`${ct.ns}-${ct.id}`} className="rounded-lg border border-slate-200 px-3 py-2 text-xs flex items-center gap-2">
                       {ct.blocked ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <XCircle className="w-4 h-4 text-rose-600 shrink-0" />}
                       <div className="min-w-0">
-                        <div className="font-mono font-bold text-[#102F50]">{ct.ns}:{ct.id}</div>
+                        <div className="font-mono font-bold text-[#1E153B]">{ct.ns}:{ct.id}</div>
                         <div className="text-[10.5px] text-slate-500 truncate">{ct.detail}</div>
                       </div>
                     </div>
@@ -1204,8 +1146,8 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
       {/* POSTGRES DDL & LINEAGE */}
       {tab === 'ddl' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4">
-            <h2 className="text-sm font-bold text-[#102F50] mb-1">PostgreSQL Ontology Schema DDL (Migration Ready)</h2>
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <h2 className="text-sm font-bold text-[#1E153B] mb-1">PostgreSQL Ontology Schema DDL (Migration Ready)</h2>
             <p className="text-[11px] text-slate-500 mb-3">
               Saved at <span className="font-mono">db/migrations/001_ontology_schema.sql</span> — ready for Cloud SQL PostgreSQL with pg_trgm, vector, ltree, and per-namespace RLS.
             </p>
@@ -1213,12 +1155,12 @@ export function OntologyWorkflowView({ onAuditUpdate, onToast }: Props) {
               {ddlSql}
             </pre>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200 p-4">
-            <h2 className="text-sm font-bold text-[#102F50] mb-2">Runtime Usage Lineage (ont_usage_event — {usageEvents.length} recent)</h2>
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <h2 className="text-sm font-bold text-[#1E153B] mb-2">Runtime Usage Lineage (ont_usage_event — {usageEvents.length} recent)</h2>
             <div className="max-h-[260px] overflow-y-auto divide-y divide-slate-100 text-xs">
               {usageEvents.map((ev) => (
                 <div key={ev.event_id} className="py-1.5 flex items-center justify-between gap-2">
-                  <span className="font-mono text-[#102F50]">{ev.execution_id}</span>
+                  <span className="font-mono text-[#1E153B]">{ev.execution_id}</span>
                   <span className="font-mono text-slate-700">{ev.ns}:{ev.concept}</span>
                   <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10.5px]">{ev.use_type}</span>
                 </div>

@@ -236,3 +236,146 @@ export function writeAllGeneratedArtefacts() {
   }
   return generated;
 }
+
+export interface NodeUpdatePayload {
+  label?: string;
+  type?: WorkflowSpec['nodes'][number]['type'];
+  description?: string;
+  tool?: string | null;
+  timeout_s?: number;
+  on_error?: string | null;
+  retry?: { max: number; backoff: 'none' | 'linear' | 'exponential'; only_if: string } | null;
+  reads?: string[];
+  writes?: string[];
+  ontology?: { concepts_in: string[]; concepts_out: string[] };
+  interrupt?: { role: string; sla: string; on_timeout: string } | null;
+  outgoing_edges?: { index: number; to: string; label?: string; when?: string; kind?: 'normal' | 'error' | 'compensation' | 'loop' }[];
+}
+
+export function updateWorkflowNode(
+  idOrAgent: string,
+  nodeId: string,
+  patch: NodeUpdatePayload
+):
+  | { ok: true; spec: WorkflowSpec; mermaid: string; issues: ReturnType<typeof validateWorkflowSpec> }
+  | { ok: false; status: number; error: string; issues?: ReturnType<typeof validateWorkflowSpec> } {
+  const existing = findWorkflow(idOrAgent);
+  if (!existing) {
+    return { ok: false, status: 404, error: `Workflow '${idOrAgent}' not found.` };
+  }
+  const nodeIndex = existing.nodes.findIndex((n) => n.id === nodeId);
+  if (nodeIndex === -1) {
+    return { ok: false, status: 404, error: `Node '${nodeId}' not found in workflow '${existing.workflow_id}'.` };
+  }
+
+  const nextNodes = existing.nodes.map((n, idx) => {
+    if (idx !== nodeIndex) return n;
+    const updated: WorkflowSpec['nodes'][number] = {
+      ...n,
+      ...(patch.label !== undefined ? { label: patch.label.trim() || undefined } : {}),
+      ...(patch.type !== undefined ? { type: patch.type } : {}),
+      ...(patch.description !== undefined ? { description: patch.description.trim() || undefined } : {}),
+      ...(patch.timeout_s !== undefined ? { timeout_s: patch.timeout_s } : {}),
+      ...(patch.reads !== undefined ? { reads: patch.reads } : {}),
+      ...(patch.writes !== undefined ? { writes: patch.writes } : {}),
+      ...(patch.ontology !== undefined ? { ontology: patch.ontology } : {}),
+    };
+    if (patch.tool === null || patch.tool === '') {
+      delete updated.tool;
+    } else if (patch.tool !== undefined) {
+      updated.tool = patch.tool.trim();
+    }
+    if (patch.on_error === null || patch.on_error === '') {
+      delete updated.on_error;
+    } else if (patch.on_error !== undefined) {
+      updated.on_error = patch.on_error.trim();
+    }
+    if (patch.retry === null) {
+      delete updated.retry;
+    } else if (patch.retry !== undefined) {
+      updated.retry = patch.retry;
+    }
+    return updated;
+  });
+
+  const nextEdges = existing.edges.map((e) => ({ ...e }));
+  if (patch.outgoing_edges) {
+    const outIndices = existing.edges
+      .map((e, i) => (e.from === nodeId ? i : -1))
+      .filter((i) => i >= 0);
+    for (const eu of patch.outgoing_edges) {
+      const targetIdx = outIndices[eu.index];
+      if (targetIdx === undefined) continue;
+      const cur = { ...nextEdges[targetIdx], to: eu.to };
+      if (eu.kind) cur.kind = eu.kind;
+      if (eu.label !== undefined) {
+        if (eu.label.trim()) cur.label = eu.label.trim();
+        else delete cur.label;
+      }
+      if (eu.when !== undefined) {
+        if (eu.when.trim()) cur.when = eu.when.trim();
+        else delete cur.when;
+      }
+      nextEdges[targetIdx] = cur;
+    }
+  }
+
+  let nextInterrupts = [...existing.interrupts];
+  if (patch.interrupt === null) {
+    nextInterrupts = nextInterrupts.filter((it) => it.node !== nodeId);
+  } else if (patch.interrupt !== undefined) {
+    const existingIdx = nextInterrupts.findIndex((it) => it.node === nodeId);
+    const entry = {
+      node: nodeId,
+      role: patch.interrupt.role.trim(),
+      sla: patch.interrupt.sla.trim(),
+      on_timeout: patch.interrupt.on_timeout.trim(),
+    };
+    if (existingIdx >= 0) nextInterrupts[existingIdx] = entry;
+    else nextInterrupts.push(entry);
+  }
+
+  const candidateRaw = {
+    ...existing,
+    nodes: nextNodes,
+    edges: nextEdges,
+    interrupts: nextInterrupts,
+  };
+
+  const parsed = WorkflowSpecSchema.safeParse(candidateRaw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      status: 400,
+      error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
+    };
+  }
+
+  const issues = validateWorkflowSpec(parsed.data);
+  const errors = issues.filter((i) => i.severity === 'error');
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Validation blocked save: ${errors.map((e) => e.message).join(' | ')}`,
+      issues,
+    };
+  }
+
+  const dirName = getWorkflowDirName(parsed.data.workflow_id);
+  const yamlPath = path.join(WORKFLOWS_LIB, dirName, 'workflow.yaml');
+  fs.writeFileSync(yamlPath, YAML.stringify(parsed.data), 'utf-8');
+
+  const mermaid = compileWorkflowToMermaid(parsed.data);
+  const mmdPath = path.join(WORKFLOWS_LIB, dirName, 'workflow.mmd');
+  fs.writeFileSync(mmdPath, mermaid, 'utf-8');
+  fs.mkdirSync(DOCS_WF_DIR, { recursive: true });
+  fs.writeFileSync(path.join(DOCS_WF_DIR, `${dirName}.md`), compileWorkflowToMarkdown(parsed.data), 'utf-8');
+
+  // Refresh cache
+  if (cachedWorkflows) {
+    cachedWorkflows.set(parsed.data.workflow_id, parsed.data);
+  }
+
+  return { ok: true, spec: parsed.data, mermaid, issues };
+}

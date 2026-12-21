@@ -17,6 +17,7 @@ import {
 import type { AgentRecord, PlatformSnapshot } from '../../types/banking';
 import { apiFetch } from '../../lib/api';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 interface Props {
   snapshot: PlatformSnapshot;
@@ -54,7 +55,7 @@ export function AgentWorkspaceView({ snapshot, onAgentsChange, onAuditRefresh }:
       { role: 'agent', text: 'I am monitoring T24 ↔ EthSwitch and RTGS clearing feeds. Currently 5 exceptions await maker-checker sign-off.' },
     ],
     'agent-orch': [
-      { role: 'agent', text: 'Central Orchestrator active across 4 lead domains and 8 specialist agents. Submit a prompt on any node to execute.' },
+      { role: 'agent', text: 'Central Orchestrator active across 4 lead areas and 8 specialist agents. Submit a prompt on any node to execute.' },
     ],
   });
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -177,35 +178,32 @@ export function AgentWorkspaceView({ snapshot, onAgentsChange, onAuditRefresh }:
   };
 
   return (
-    <div className="rounded-2xl bg-[#0A1120] text-slate-100 border border-slate-800/90 overflow-hidden shadow-sm">
-      {/* Top Toolbar */}
-      <div className="px-4 py-3 bg-[#0E182B] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-sky-500 flex items-center justify-center shrink-0">
-            <Cpu className="w-4 h-4 text-white" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-bold text-white flex items-center gap-2 truncate">
-              <span>Agentic Bank — Multi-Agent Tree</span>
-              <span className="text-[10.5px] font-medium text-emerald-300">Active</span>
-            </div>
-            <div className="text-[11px] text-slate-400">
-              {agents.length} Agents · {statusCounts.Running} Running · {statusCounts.Waiting} Waiting · {statusCounts.Blocked} Blocked · {statusCounts.Completed} Completed
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#3B82F6] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Create Agent</span>
-        </button>
+    <div className="rounded-xl bg-[#140D2A] text-slate-100 border border-slate-800/90 overflow-hidden shadow-sm">
+      <div className="p-3 border-b border-slate-800 bg-[#140D2A]">
+        <PageHeader
+          variant="hero"
+          eyebrow={
+            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              Active
+            </span>
+          }
+          title="Agentic Bank — Multi-Agent Tree"
+          subtitle={`${agents.length} Agents · ${statusCounts.Running} Running · ${statusCounts.Waiting} Waiting · ${statusCounts.Blocked} Blocked · ${statusCounts.Completed} Completed`}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F2B705] hover:bg-[#FFCA2C] text-[#1B1438] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Agent</span>
+            </button>
+          }
+        />
       </div>
 
-      <div className="p-3 border-b border-slate-800 bg-[#0A1120]">
+      <div className="p-3 border-b border-slate-800 bg-[#140D2A]">
         <DynamicIfrrPanel
           domain="agents"
           agentId={selected?.id ?? null}
@@ -218,7 +216,7 @@ export function AgentWorkspaceView({ snapshot, onAgentsChange, onAuditRefresh }:
       {/* Main 3-Pane Command Center */}
       <div className="grid grid-cols-1 xl:grid-cols-12">
         {/* Left Compact Status Rail */}
-        <div className="xl:col-span-2 p-3 border-b xl:border-b-0 xl:border-r border-slate-800/80 bg-[#0C1526] space-y-4">
+        <div className="xl:col-span-2 p-3 border-b xl:border-b-0 xl:border-r border-slate-800/80 bg-[#181031] space-y-4">
           <div>
             <div className="text-[11px] font-semibold text-slate-400 mb-2 px-1">Agent Status</div>
             <div className="flex xl:flex-col gap-1 overflow-x-auto">
@@ -477,7 +475,7 @@ export function AgentWorkspaceView({ snapshot, onAgentsChange, onAuditRefresh }:
               <line x1="118" y1="38" x2="152" y2="38" stroke="#38BDF8" strokeWidth="1.5" markerEnd="url(#arrowBlue)" />
 
               <rect x="155" y="10" width="120" height="56" rx="8" fill="#0F172A" stroke="#334155" />
-              <text x="215" y="30" textAnchor="middle" className="fill-sky-300 text-[9.5px] font-semibold">Domain Leads (4)</text>
+              <text x="215" y="30" textAnchor="middle" className="fill-sky-300 text-[9.5px] font-semibold">Lead Units (4)</text>
               <text x="215" y="48" textAnchor="middle" className="fill-slate-400 text-[8.5px]">Ops · Fin · Risk · RAG</text>
 
               <line x1="275" y1="38" x2="310" y2="38" stroke="#38BDF8" strokeWidth="1.5" markerEnd="url(#arrowBlue)" />
@@ -501,7 +499,7 @@ export function AgentWorkspaceView({ snapshot, onAgentsChange, onAuditRefresh }:
 
         {/* Right Agent Inspector Panel */}
         {selected && (
-          <div className="xl:col-span-3 bg-[#0E182B] border-t xl:border-t-0 xl:border-l border-slate-800 flex flex-col max-h-[680px]">
+          <div className="xl:col-span-3 bg-[#1B1338] border-t xl:border-t-0 xl:border-l border-slate-800 flex flex-col max-h-[680px]">
             <div className="p-3.5 border-b border-slate-800">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -651,7 +649,7 @@ export function AgentWorkspaceView({ snapshot, onAgentsChange, onAuditRefresh }:
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateAgent}
-            className="bg-[#0E182B] border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-3.5 text-slate-100"
+            className="bg-[#1B1338] border border-slate-700 rounded-xl w-full max-w-md p-5 space-y-3.5 text-slate-100"
           >
             <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
               <h3 className="text-sm font-bold">Register Specialized Banking Agent</h3>
@@ -671,7 +669,7 @@ export function AgentWorkspaceView({ snapshot, onAgentsChange, onAuditRefresh }:
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] text-slate-400 block mb-1">Domain</label>
+                <label className="text-[11px] text-slate-400 block mb-1">Functional Area</label>
                 <input
                   value={newDomain}
                   onChange={(e) => setNewDomain(e.target.value)}

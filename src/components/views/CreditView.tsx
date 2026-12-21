@@ -17,6 +17,7 @@ import {
 import type { CreditSpreadResponse, PlatformSnapshot } from '../../types/banking';
 import { apiFetch } from '../../lib/api';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 function rateHeatColor(rate: number): string {
   if (rate >= 5.0) return 'bg-red-600/85 text-white';
@@ -104,36 +105,32 @@ export function CreditView({
   }
 
   return (
-    <div className="rounded-2xl bg-[#0B0F17] text-slate-100 p-4 sm:p-5 border border-slate-800 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight text-white">
-            Credit Risk &amp; Lending Intelligence
-          </h1>
-          <p className="text-xs text-slate-400">
-            Portfolio analytics, default probability grading (A–G), and AI-assisted credit memo review
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5 bg-[#151C28] p-1 rounded-xl border border-slate-700/80">
-          {([
-            ['overview', 'Portfolio Overview'],
-            ['profiles', 'Borrower Risk Profiles'],
-            ['document', 'Document Assessment'],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setViewMode(key)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                viewMode === key ? 'bg-[#F97316] text-white' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+    <div className="rounded-xl bg-[#160F2E] text-slate-100 p-4 sm:p-5 border border-slate-800 space-y-4">
+      <PageHeader
+        variant="hero"
+        title="Credit Risk & Lending Intelligence"
+        subtitle="Portfolio analytics, default probability grading (A–G), and AI-assisted credit memo review"
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-1.5 bg-white/10 border border-white/20 backdrop-blur-xs p-1 rounded-xl">
+            {([
+              ['overview', 'Portfolio Overview'],
+              ['profiles', 'Borrower Risk Profiles'],
+              ['document', 'Document Assessment'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setViewMode(key)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  viewMode === key ? 'bg-[#F2B705] text-[#1B1438]' : 'text-white/85 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <DynamicIfrrPanel
         domain="credit"
@@ -152,7 +149,7 @@ export function CreditView({
           { label: 'Average DTI', value: `${credit.avgDTI}%` },
           { label: 'NPL Ratio', value: `${credit.nplRatio}%` },
         ].map((k) => (
-          <div key={k.label} className="rounded-xl bg-[#151C28] border border-slate-700/80 px-3 py-4 text-center">
+          <div key={k.label} className="rounded-xl bg-[#211742] border border-slate-700/80 px-3 py-4 text-center">
             <div className="text-xl sm:text-2xl font-bold text-white tabular-nums">{k.value}</div>
             <div className="text-[11px] text-slate-400 mt-1">{k.label}</div>
           </div>
@@ -163,7 +160,7 @@ export function CreditView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Left column charts */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4">
               <h2 className="text-xs font-semibold text-slate-200 mb-3">AUM &amp; Avg Interest Rate by Loan Type</h2>
               <div className="h-48">
                 <ResponsiveContainer width="100%" height="100%">
@@ -180,7 +177,7 @@ export function CreditView({
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4">
               <h2 className="text-xs font-semibold text-slate-200 mb-2">Portfolio by IFRS 9 Stage</h2>
               <div className="flex items-center gap-4">
                 <div className="w-36 h-36 shrink-0">
@@ -209,7 +206,7 @@ export function CreditView({
           </div>
 
           {/* Center Heat-Shaded Regional Matrix Table */}
-          <div className="lg:col-span-4 rounded-xl bg-[#151C28] border border-slate-800 p-4 overflow-x-auto">
+          <div className="lg:col-span-4 rounded-xl bg-[#211742] border border-slate-800 p-4 overflow-x-auto">
             <h2 className="text-xs font-semibold text-slate-200 mb-3">Regional Portfolio Matrix</h2>
             <table className="w-full text-xs">
               <thead>
@@ -244,7 +241,7 @@ export function CreditView({
 
           {/* Right column charts */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4">
               <h2 className="text-xs font-semibold text-slate-200 mb-3">AUM by Regional Corridor</h2>
               <div className="h-44">
                 <ResponsiveContainer width="100%" height="100%">
@@ -262,7 +259,7 @@ export function CreditView({
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4">
               <h2 className="text-xs font-semibold text-slate-200 mb-3">AUM &amp; Default Rate % by Loan Grade</h2>
               <div className="h-44">
                 <ResponsiveContainer width="100%" height="100%">
@@ -283,12 +280,12 @@ export function CreditView({
       )}
 
       {viewMode === 'profiles' && (
-        <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4 space-y-3">
+        <div className="rounded-xl bg-[#211742] border border-slate-800 p-4 space-y-3">
           <div className="flex flex-wrap gap-3">
             <select
               value={sectorFilter}
               onChange={(e) => setSectorFilter(e.target.value)}
-              className="text-xs bg-[#0B0F17] border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200"
+              className="text-xs bg-[#160F2E] border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200"
             >
               <option value="All">All Sectors</option>
               <option value="Agriculture">Agriculture</option>
@@ -300,7 +297,7 @@ export function CreditView({
             <select
               value={regionFilter}
               onChange={(e) => setRegionFilter(e.target.value)}
-              className="text-xs bg-[#0B0F17] border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200"
+              className="text-xs bg-[#160F2E] border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200"
             >
               <option value="All">All Regions</option>
               <option value="Addis Ababa">Addis Ababa</option>
@@ -348,7 +345,7 @@ export function CreditView({
       {viewMode === 'document' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4 space-y-3">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4 space-y-3">
               <h2 className="text-sm font-semibold text-white flex items-center gap-2">
                 <FileCheck2 className="w-4 h-4 text-[#F97316]" />
                 Structured Financial Spread &amp; CP-4.2 Policy Check (ETB M)
@@ -376,7 +373,7 @@ export function CreditView({
                       step="0.1"
                       value={spreadInputs[key]}
                       onChange={(e) => setSpreadInputs((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
-                      className="mt-0.5 w-full rounded bg-[#0B0F17] border border-slate-700 px-2 py-1 text-xs font-semibold tabular-nums text-white"
+                      className="mt-0.5 w-full rounded bg-[#160F2E] border border-slate-700 px-2 py-1 text-xs font-semibold tabular-nums text-white"
                     />
                   </label>
                 ))}
@@ -385,14 +382,14 @@ export function CreditView({
                 type="button"
                 disabled={runningSpread}
                 onClick={runDeterministicSpread}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#38BDF8] hover:bg-sky-400 text-[#0B0F17] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#38BDF8] hover:bg-sky-400 text-[#160F2E] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {runningSpread && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Run Deterministic Spread &amp; Clause Check</span>
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4 space-y-3">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4 space-y-3">
               <h2 className="text-sm font-semibold text-white">Deterministic Ratios &amp; Clause Evaluation</h2>
               {!spreadResult ? (
                 <div className="h-44 flex items-center justify-center text-xs text-slate-500 text-center px-6">
@@ -407,7 +404,7 @@ export function CreditView({
                   ))}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {spreadResult.ratios.map((r) => (
-                      <div key={r.key} className="rounded-lg bg-[#0B0F17] border border-slate-800 p-2">
+                      <div key={r.key} className="rounded-lg bg-[#160F2E] border border-slate-800 p-2">
                         <div className="text-[10px] text-slate-400">{r.label}</div>
                         <div className="text-sm font-bold tabular-nums text-white">{r.value}</div>
                         <div className="text-[9.5px] text-slate-500 truncate" title={r.formula}>{r.formula}</div>
@@ -416,7 +413,7 @@ export function CreditView({
                   </div>
                   <div className="space-y-1">
                     {spreadResult.clauses.map((c) => (
-                      <div key={c.clause_id} className="flex items-center justify-between gap-2 rounded bg-[#0B0F17] px-2.5 py-1.5 text-[11px]">
+                      <div key={c.clause_id} className="flex items-center justify-between gap-2 rounded bg-[#160F2E] px-2.5 py-1.5 text-[11px]">
                         <div className="min-w-0 truncate">
                           <span className="font-mono text-sky-400">{c.clause_id}</span>{' '}
                           <span className="text-slate-300">{c.rule}</span>
@@ -439,7 +436,7 @@ export function CreditView({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4 space-y-3">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4 space-y-3">
               <h2 className="text-sm font-semibold text-white flex items-center gap-2">
                 <FileCheck2 className="w-4 h-4 text-[#F97316]" />
                 AI Borrower Financial Statement Assessment
@@ -453,7 +450,7 @@ export function CreditView({
                   type="text"
                   value={borrowerName}
                   onChange={(e) => setBorrowerName(e.target.value)}
-                  className="w-full rounded-lg bg-[#0B0F17] border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F97316]"
+                  className="w-full rounded-lg bg-[#160F2E] border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F97316]"
                 />
               </div>
               <div>
@@ -462,7 +459,7 @@ export function CreditView({
                   rows={5}
                   value={docText}
                   onChange={(e) => setDocText(e.target.value)}
-                  className="w-full rounded-lg bg-[#0B0F17] border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F97316]"
+                  className="w-full rounded-lg bg-[#160F2E] border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#F97316]"
                 />
               </div>
               {error && <div className="text-xs text-rose-400">{error}</div>}
@@ -477,10 +474,10 @@ export function CreditView({
               </button>
             </div>
 
-            <div className="rounded-xl bg-[#151C28] border border-slate-800 p-4">
+            <div className="rounded-xl bg-[#211742] border border-slate-800 p-4">
               <h2 className="text-sm font-semibold text-white mb-2">Policy Evaluation Memo</h2>
               {aiReport ? (
-                <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap bg-[#0B0F17] p-3.5 rounded-lg border border-slate-700/80">
+                <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap bg-[#160F2E] p-3.5 rounded-lg border border-slate-700/80">
                   {aiReport}
                 </div>
               ) : (

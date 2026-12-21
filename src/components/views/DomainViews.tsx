@@ -11,18 +11,18 @@ import {
 import { TrendingUp, ShieldAlert, Lightbulb, CheckCircle2, Clock, ArrowRight } from 'lucide-react';
 import type { NavRoute, PlatformSnapshot } from '../../types/banking';
 import { DynamicIfrrPanel } from '../DynamicIfrrPanel';
+import { PageHeader } from '../ui/DesignSystem';
 
 export function FinancialView({ snapshot }: { snapshot: PlatformSnapshot }) {
   const { financial, branches } = snapshot;
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Financial Intelligence &amp; Profitability</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Net interest income, operating expenses, budget vs actual variances, and branch/product ROE margins
-        </p>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Financial Intelligence & Profitability"
+        subtitle="Net interest income, operating expenses, budget vs actual variances, and branch/product ROE margins"
+      />
 
       <DynamicIfrrPanel domain="financial" />
 
@@ -34,17 +34,17 @@ export function FinancialView({ snapshot }: { snapshot: PlatformSnapshot }) {
           { label: 'Cost-to-Income Ratio', value: `${financial.costToIncomeRatio}%`, sub: 'Target < 52%' },
           { label: 'Next Qtr Forecast', value: `ETB ${financial.forecastNextQtrETBB}B`, sub: `+${financial.budgetVariancePct}% vs plan` },
         ].map((k) => (
-          <div key={k.label} className="bg-white rounded-2xl border border-slate-200 p-4">
+          <div key={k.label} className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="text-[11px] font-medium text-slate-500">{k.label}</div>
-            <div className="text-xl font-bold text-[#102F50] tabular-nums mt-1">{k.value}</div>
+            <div className="text-xl font-bold text-[#1E153B] tabular-nums mt-1">{k.value}</div>
             <div className="text-[11px] text-[#16845B] mt-1 font-medium">{k.sub}</div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Budget vs Actual by Business Unit (ETB M)</h2>
+        <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-4">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Budget vs Actual by Business Unit (ETB M)</h2>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={financial.budgetVsActual} margin={{ top: 8, right: 8, left: -12, bottom: 10 }}>
@@ -54,14 +54,14 @@ export function FinancialView({ snapshot }: { snapshot: PlatformSnapshot }) {
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="budgetM" name="Budget (M)" fill="#CBD5E1" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="actualM" name="Actual (M)" fill="#1769AA" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="actualM" name="Actual (M)" fill="#5B32B0" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 overflow-x-auto">
-          <h2 className="text-sm font-bold text-[#102F50] mb-3">Product Profitability Matrix</h2>
+        <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-4 overflow-x-auto">
+          <h2 className="text-sm font-bold text-[#1E153B] mb-3">Product Profitability Matrix</h2>
           <table className="w-full text-xs text-left">
             <thead className="text-slate-500 border-b border-slate-200">
               <tr>
@@ -74,7 +74,7 @@ export function FinancialView({ snapshot }: { snapshot: PlatformSnapshot }) {
             <tbody className="divide-y divide-slate-100">
               {financial.productProfitability.map((p) => (
                 <tr key={p.product}>
-                  <td className="py-3 font-semibold text-[#182536]">{p.product}</td>
+                  <td className="py-3 font-semibold text-[#18182E]">{p.product}</td>
                   <td className="py-3 text-right tabular-nums">{p.revenueM.toLocaleString()}</td>
                   <td className="py-3 text-right tabular-nums text-slate-500">{p.costM.toLocaleString()}</td>
                   <td className="py-3 text-right font-bold tabular-nums text-[#16845B]">{p.marginPct}%</td>
@@ -85,14 +85,14 @@ export function FinancialView({ snapshot }: { snapshot: PlatformSnapshot }) {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 overflow-x-auto">
-        <h2 className="text-sm font-bold text-[#102F50] mb-3">Branch Profitability Ranking (ROE %)</h2>
+      <div className="bg-white rounded-xl border border-slate-200 p-4 overflow-x-auto">
+        <h2 className="text-sm font-bold text-[#1E153B] mb-3">Branch Profitability Ranking (ROE %)</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
           {branches.slice(0, 5).map((b, idx) => (
-            <div key={b.name} className="p-3.5 rounded-xl bg-[#F4F7FB] border border-slate-200/80">
+            <div key={b.name} className="p-3.5 rounded-xl bg-[#F5F6FA] border border-slate-200/80">
               <div className="text-[11px] font-medium text-slate-500">#{idx + 1} · {b.region}</div>
-              <div className="text-sm font-bold text-[#102F50] mt-0.5">{b.name}</div>
-              <div className="text-2xl font-bold text-[#1769AA] tabular-nums mt-2">{b.profitability}%</div>
+              <div className="text-sm font-bold text-[#1E153B] mt-0.5">{b.name}</div>
+              <div className="text-2xl font-bold text-[#5B32B0] tabular-nums mt-2">{b.profitability}%</div>
               <div className="text-[11px] text-slate-500 mt-1">Rev ETB {b.revenue}M · NPL {b.defaultRate}%</div>
             </div>
           ))}
@@ -107,24 +107,23 @@ export function RegulatoryView({ snapshot }: { snapshot: PlatformSnapshot }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-[#102F50] tracking-tight">Regulatory &amp; Compliance Intelligence</h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          National Bank of Ethiopia (NBE) directive library, obligations register, and automated filing readiness
-        </p>
-      </div>
+      <PageHeader
+        variant="hero"
+        title="Regulatory & Compliance Intelligence"
+        subtitle="National Bank of Ethiopia (NBE) directive library, obligations register, and automated filing readiness"
+      />
 
       <DynamicIfrrPanel domain="regulatory" />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-          <h2 className="text-sm font-bold text-[#102F50]">Official NBE Directives Repository</h2>
+        <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <h2 className="text-sm font-bold text-[#1E153B]">Official NBE Directives Repository</h2>
           <div className="divide-y divide-slate-100">
             {regulatory.directives.map((d) => (
               <div key={d.id} className="py-3.5 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#1769AA]">{d.code}</span>
+                    <span className="font-mono text-xs font-semibold text-[#5B32B0]">{d.code}</span>
                     <span className="text-xs text-slate-400">· {d.category} · Eff. {d.effectiveDate}</span>
                   </div>
                   <span className={`text-xs font-semibold ${
@@ -133,7 +132,7 @@ export function RegulatoryView({ snapshot }: { snapshot: PlatformSnapshot }) {
                     {d.status}
                   </span>
                 </div>
-                <div className="text-sm font-semibold text-[#102F50]">{d.title}</div>
+                <div className="text-sm font-semibold text-[#1E153B]">{d.title}</div>
                 <p className="text-xs text-slate-600 leading-relaxed">{d.summary}</p>
                 <div className="text-[11px] text-slate-400">Owner: {d.owner}</div>
               </div>
@@ -141,19 +140,19 @@ export function RegulatoryView({ snapshot }: { snapshot: PlatformSnapshot }) {
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-          <h2 className="text-sm font-bold text-[#102F50]">Regulatory Reporting Calendar</h2>
+        <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <h2 className="text-sm font-bold text-[#1E153B]">Regulatory Reporting Calendar</h2>
           <div className="space-y-3">
             {regulatory.calendar.map((item) => (
-              <div key={item.id} className="p-3.5 rounded-xl bg-[#F8FAFD] border border-slate-200">
+              <div key={item.id} className="p-3.5 rounded-xl bg-[#F8F9FC] border border-slate-200">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#102F50]">{item.filing}</span>
-                  <span className="text-[11px] font-semibold text-[#1769AA] tabular-nums">{item.readiness}% ready</span>
+                  <span className="text-xs font-bold text-[#1E153B]">{item.filing}</span>
+                  <span className="text-[11px] font-semibold text-[#5B32B0] tabular-nums">{item.readiness}% ready</span>
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">{item.authority} · Due {item.dueDate}</div>
                 <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${item.status === 'Submitted' ? 'bg-[#16845B]' : 'bg-[#1769AA]'}`}
+                    className={`h-full rounded-full ${item.status === 'Submitted' ? 'bg-[#16845B]' : 'bg-[#5B32B0]'}`}
                     style={{ width: `${item.readiness}%` }}
                   />
                 </div>
@@ -176,56 +175,52 @@ export function StrategicView({
 }) {
   return (
     <div className="space-y-4">
-      <div className="relative rounded-2xl overflow-hidden bg-[#0B2246] p-6 text-white">
-        <img
-          src="/src/assets/images/hero_agentic_banner_1797792766017.jpg"
-          alt="Strategic Banking Platform"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover opacity-55"
-        />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <h1 className="text-2xl font-bold tracking-tight">Strategic Intelligence &amp; Roadmap</h1>
-            <p className="text-sm text-sky-100 mt-1">
-              The Unified Agentic Platform for Intelligent Banking — Orchestrating intelligence, delivering executive outcomes.
-            </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('reports')}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D63D0] hover:bg-[#3998E8] text-xs font-semibold cursor-pointer"
-            >
-              <span>Generate Board Briefing</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-3 gap-3 text-center">
+      <PageHeader
+        variant="hero"
+        title="Strategic Intelligence & Roadmap"
+        subtitle="The Unified Agentic Platform for Intelligent Banking — Orchestrating intelligence, delivering executive outcomes."
+        actions={
+          <button
+            type="button"
+            onClick={() => onNavigate('reports')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#F2B705] hover:bg-[#FFCA2C] text-[#1B1438] text-xs font-bold transition-colors cursor-pointer shadow-xs"
+          >
+            <span>Generate Board Briefing</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        }
+        rightSlot={
+          <div className="grid grid-cols-3 gap-2.5 text-center">
             {[
               { label: 'Advise', sub: 'Insights' },
               { label: 'Act', sub: 'Automate' },
               { label: 'Optimize', sub: 'Grow' },
             ].map((p) => (
-              <div key={p.label} className="px-4 py-3 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20">
-                <div className="text-sm font-bold">{p.label}</div>
-                <div className="text-[11px] text-sky-200">{p.sub}</div>
+              <div
+                key={p.label}
+                className="px-4 py-3 rounded-xl bg-white/10 backdrop-blur-xs border border-white/20 min-w-[88px]"
+              >
+                <div className="text-sm font-bold text-white">{p.label}</div>
+                <div className="text-[11px] text-[#DDD6FE]">{p.sub}</div>
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <DynamicIfrrPanel domain="strategic" />
 
       {/* Mirroring image_5369c6a6.png bottom cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-          <h2 className="text-sm font-bold text-[#102F50]">Agentic Insights</h2>
+        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <h2 className="text-sm font-bold text-[#1E153B]">Agentic Insights</h2>
           <div className="space-y-3">
             <div className="flex gap-3 items-start">
               <div className="w-9 h-9 rounded-full bg-emerald-50 text-[#16845B] flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#102F50]">Growth Opportunity</div>
+                <div className="text-xs font-bold text-[#1E153B]">Growth Opportunity</div>
                 <p className="text-[11.5px] text-slate-600">Commercial lending demand increased 22% across Bole &amp; Kazanchis hubs.</p>
               </div>
             </div>
@@ -234,26 +229,26 @@ export function StrategicView({
                 <ShieldAlert className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#102F50]">Risk Alert</div>
+                <div className="text-xs font-bold text-[#1E153B]">Risk Alert</div>
                 <p className="text-[11.5px] text-slate-600">Real estate stage-2 watchlist rose +12%; monitor collateral coverage thresholds.</p>
               </div>
             </div>
             <div className="flex gap-3 items-start">
-              <div className="w-9 h-9 rounded-full bg-sky-50 text-[#1769AA] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-full bg-sky-50 text-[#5B32B0] flex items-center justify-center shrink-0">
                 <Lightbulb className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#102F50]">Action Suggested</div>
+                <div className="text-xs font-bold text-[#1E153B]">Action Suggested</div>
                 <p className="text-[11.5px] text-slate-600">Rebalance JPY open position to bring exposure back under approved Board cap.</p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-bold text-[#102F50]">Client 360 Spotlight</h2>
-            <button type="button" onClick={() => onNavigate('customer')} className="text-xs font-medium text-[#1769AA] hover:underline cursor-pointer">View Profile</button>
+            <h2 className="text-sm font-bold text-[#1E153B]">Client 360 Spotlight</h2>
+            <button type="button" onClick={() => onNavigate('customer')} className="text-xs font-medium text-[#5B32B0] hover:underline cursor-pointer">View Profile</button>
           </div>
           <div className="flex items-center gap-4">
             <img
@@ -263,40 +258,40 @@ export function StrategicView({
               className="w-20 h-20 rounded-full object-cover border border-slate-200 shrink-0"
             />
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[#102F50]">{snapshot.customers.records[0].name}</div>
+              <div className="text-sm font-bold text-[#1E153B]">{snapshot.customers.records[0].name}</div>
               <div className="text-xs text-[#16845B] font-medium">Healthy · Risk Level 1</div>
               <div className="text-xs text-slate-500 mt-1.5">Relationship Value</div>
-              <div className="text-lg font-bold tabular-nums text-[#102F50]">ETB 42.5M <span className="text-xs text-[#16845B]">↑ 12%</span></div>
+              <div className="text-lg font-bold tabular-nums text-[#1E153B]">ETB 42.5M <span className="text-xs text-[#16845B]">↑ 12%</span></div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-slate-100 text-center text-xs">
-            <div><span className="text-slate-400 block">Products</span><strong className="text-[#102F50]">5</strong></div>
-            <div><span className="text-slate-400 block">Alerts</span><strong className="text-[#102F50]">0</strong></div>
-            <div><span className="text-slate-400 block">Next Review</span><strong className="text-[#102F50]">30 days</strong></div>
+            <div><span className="text-slate-400 block">Products</span><strong className="text-[#1E153B]">5</strong></div>
+            <div><span className="text-slate-400 block">Alerts</span><strong className="text-[#1E153B]">0</strong></div>
+            <div><span className="text-slate-400 block">Next Review</span><strong className="text-[#1E153B]">30 days</strong></div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-          <h2 className="text-sm font-bold text-[#102F50]">Deployment Roadmap</h2>
+        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+          <h2 className="text-sm font-bold text-[#1E153B]">Deployment Roadmap</h2>
           <div className="space-y-3.5 text-xs">
             <div className="flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[#16845B] shrink-0 mt-0.5" />
               <div>
-                <div className="font-bold text-[#102F50]">Phase 1 — Core Intelligence</div>
+                <div className="font-bold text-[#1E153B]">Phase 1 — Core Intelligence</div>
                 <div className="text-[#16845B] text-[11px]">Completed · Operations, Recon, RAG, Cockpit</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#1769AA] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-[#5B32B0] shrink-0 mt-0.5" />
               <div>
-                <div className="font-bold text-[#102F50]">Phase 2 — Agentic Automation</div>
-                <div className="text-[#1769AA] text-[11px]">In Progress · Multi-Agent Tree, AML Graph</div>
+                <div className="font-bold text-[#1E153B]">Phase 2 — Agentic Automation</div>
+                <div className="text-[#5B32B0] text-[11px]">In Progress · Multi-Agent Tree, AML Graph</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <Clock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
               <div>
-                <div className="font-bold text-[#102F50]">Phase 3 — Live Banking Connectors</div>
+                <div className="font-bold text-[#1E153B]">Phase 3 — Live Banking Connectors</div>
                 <div className="text-slate-500 text-[11px]">Planned · Production T24, EthSwitch &amp; NBE RTGS</div>
               </div>
             </div>

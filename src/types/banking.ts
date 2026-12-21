@@ -122,6 +122,11 @@ export interface KnowledgeDocument {
   author: string;
   fileType: 'PDF' | 'DOCX' | 'TXT' | 'XLSX' | 'CSV';
   chunkCount: number;
+  vectorDim?: number;
+  embeddingModel?: string;
+  indexedAt?: string;
+  sourceFileName?: string;
+  fileSizeBytes?: number;
   content: string;
 }
 
@@ -188,6 +193,7 @@ export interface CopilotMessage {
   verifierPassed?: boolean;
   verifierScore?: string;
   evidenceCount?: number;
+  ragChunkCount?: number;
   workflowTemplate?: string | null;
   degraded?: boolean;
 }

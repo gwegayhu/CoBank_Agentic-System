@@ -18,5 +18,20 @@
     "role": "Platform Administrator",
     "createdAt": 1797839369473,
     "expiresAt": 1797925769473
+  },
+  "a8df2573a79dd1f16612326a0b435339865fd9b3d506d8f3b985a36e61b33148": {
+    "role": "Executive (CEO Office)",
+    "createdAt": 1797849699511,
+    "expiresAt": 1797936099511
+  },
+  "8ba1aa0a3ef0bd7d921019344ccea88d0214afadaef1bd8ce72364849352978b": {
+    "role": "Platform Administrator",
+    "createdAt": 1797849787576,
+    "expiresAt": 1797936187576
+  },
+  "6a7e14b5649dd47e2c6b518c6f3288df6cc61b37747a7783a83b7b981819de01": {
+    "role": "Executive (CEO Office)",
+    "createdAt": 1797854072156,
+    "expiresAt": 1797940472156
   }
 }

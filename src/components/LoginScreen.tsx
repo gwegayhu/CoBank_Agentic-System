@@ -20,7 +20,7 @@ const ROLES: {
     role: 'Executive (CEO Office)',
     person: 'Sara Alemu',
     title: 'Chief Executive Officer',
-    scope: 'Full cross-domain cockpit, confidential RAG & approvals',
+    scope: 'Full executive cockpit, confidential RAG & approvals',
     icon: Building2,
   },
   {
@@ -50,20 +50,22 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
   const [selectedRole, setSelectedRole] = useState<UserRole>('Executive (CEO Office)');
 
   return (
-    <div className="min-h-screen w-full grid lg:grid-cols-12 bg-[#061429]">
+    <div className="min-h-screen w-full grid lg:grid-cols-12 bg-[#210A33]">
       {/* Left Architectural Hero */}
       <div className="relative hidden lg:flex lg:col-span-7 flex-col justify-between p-12 overflow-hidden">
         <img
-          src="/src/assets/images/login_campus_visual_1797792768085.jpg"
-          alt="Agentic Bank headquarters skyline at dusk"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover"
+          src="/assets/aistudio/image_5750920d.png"
+          alt="Commercial Bank of Ethiopia headquarters tower at dusk"
+          className="absolute inset-0 w-full h-full object-cover object-center brightness-95 contrast-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#061429] via-[#081C38]/75 to-[#061429]/55" />
+        {/* CBE Branding Color Overlay: Royal Purple & Warm Gold */}
+        <div className="absolute inset-0 bg-[#5C247D]/65 mix-blend-color" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#210A33]/92 via-[#3B1356]/60 to-[#1E0830]/45" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-[#6F2C91]/40 via-transparent to-[#D4AF37]/25" />
 
         <div className="relative z-10 flex items-center justify-between">
           <AltaLogo />
-          <span className="text-xs font-medium text-sky-200/80 tracking-wide">
+          <span className="text-xs font-medium text-[#F5D06B] tracking-wide">
             Enterprise Banking Intelligence
           </span>
         </div>
@@ -77,31 +79,31 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
             <br />
             A Stronger Bank.
           </h1>
-          <p className="mt-4 text-base text-slate-200/90 leading-relaxed">
+          <p className="mt-4 text-base text-purple-100/90 leading-relaxed">
             Unified multi-agent banking intelligence across operations, financial performance, enterprise risk, AML network analysis, treasury liquidity, credit underwriting, and governed institutional knowledge.
           </p>
 
-          <div className="mt-8 grid grid-cols-3 gap-6 border-t border-white/15 pt-6">
+          <div className="mt-8 grid grid-cols-3 gap-6 border-t border-[#D4AF37]/35 pt-6">
             <div>
-              <div className="text-2xl font-bold text-white tabular-nums">10</div>
-              <div className="text-xs text-sky-200/80 mt-0.5">Intelligence Domains</div>
+              <div className="text-2xl font-bold text-[#F5D06B] tabular-nums">10</div>
+              <div className="text-xs text-purple-100/85 mt-0.5">Intelligence Areas</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-white tabular-nums">13</div>
-              <div className="text-xs text-sky-200/80 mt-0.5">Orchestrated Agents</div>
+              <div className="text-2xl font-bold text-[#F5D06B] tabular-nums">13</div>
+              <div className="text-xs text-purple-100/85 mt-0.5">Orchestrated Agents</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-white tabular-nums">100%</div>
-              <div className="text-xs text-sky-200/80 mt-0.5">Maker-Checker Audited</div>
+              <div className="text-2xl font-bold text-[#F5D06B] tabular-nums">100%</div>
+              <div className="text-xs text-purple-100/85 mt-0.5">Maker-Checker Audited</div>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-slate-300/75 flex items-center gap-4">
+        <div className="relative z-10 text-xs text-purple-100/80 flex items-center gap-4">
           <span>ALTA Computec PLC</span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="text-[#D4AF37]">·</span>
           <span>Synthetic Demonstration Environment</span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="text-[#D4AF37]">·</span>
           <span>RBAC &amp; Audit Enforced</span>
         </div>
       </div>
@@ -109,7 +111,7 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
       {/* Right Sign-In Panel */}
       <div className="lg:col-span-5 flex flex-col justify-center bg-[#F4F7FB] p-6 sm:p-10 lg:p-12">
         <div className="w-full max-w-md mx-auto">
-          <div className="lg:hidden mb-8 flex items-center justify-between bg-[#0B203D] p-4 rounded-xl">
+          <div className="lg:hidden mb-8 flex items-center justify-between bg-gradient-to-r from-[#2D0E45] to-[#5C247D] p-4 rounded-xl border border-[#D4AF37]/30">
             <AgenticBankMark light />
           </div>
 

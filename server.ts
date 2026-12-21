@@ -5,9 +5,19 @@ import path from 'path';
 import fs from 'fs';
 import { z } from 'zod';
 import { createServer as createViteServer } from 'vite';
-import type { AuthUser, UserRole } from './src/types/banking.ts';
-import { appendAudit, generateExecutionId, loadDb, retrieveRelevantDocs, saveDb, verifyAuditChain } from './server/store.ts';
-import { runAgentPrompt } from './server/gemini.ts';
+import type { AuthUser, KnowledgeDocument, UserRole } from './src/types/banking.ts';
+import { appendAudit, generateExecutionId, loadDb, saveDb, verifyAuditChain } from './server/store.ts';
+import { runAgentPrompt, stripMarkdownSymbols } from './server/gemini.ts';
+import {
+  ensureAllDocumentsIndexed,
+  extractTextFromUploadedFile,
+  getDocumentChunkSummaries,
+  getVectorStoreStats,
+  indexDocumentVectors,
+  reindexAllDocuments,
+  removeDocumentVectors,
+  searchKnowledgeChunks,
+} from './server/knowledge/vectorStore.ts';
 import { listTraces, runOrchestratedExecution, WORKFLOW_TEMPLATES } from './server/core/engine.ts';
 import {
   getGlobalKillSwitch,
@@ -101,6 +111,7 @@ import {
   compileWorkflowToMermaid,
   findWorkflow,
   loadAllWorkflows,
+  updateWorkflowNode,
   writeAllGeneratedArtefacts,
 } from './server/workflows/compiler.ts';
 import { listCheckpoints, runCompiledWorkflow } from './server/workflows/runtime.ts';
@@ -290,7 +301,7 @@ function buildContextSummary(db: ReturnType<typeof loadDb>, user: AuthUser): str
 }
 
 const app = express();
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '15mb' }));
 
 // Security headers (iframe-friendly, no X-Frame-Options)
 app.use((_req, res, next) => {
@@ -396,6 +407,7 @@ app.post('/api/copilot/chat', requireAuth, async (req: AuthedRequest, res) => {
       verifierPassed: result.trace.verifier_report.overall_passed,
       verifierScore: `${passedChecks}/${totalChecks}`,
       evidenceCount: result.trace.evidence.length,
+      ragChunkCount: result.ragChunkCount,
       workflowTemplate: result.trace.workflow_template,
       degraded: result.trace.degraded,
     };
@@ -1293,85 +1305,282 @@ app.post('/api/credit/analyze-document', requireAuth, async (req: AuthedRequest,
   }
 });
 
-// ---- Knowledge Intelligence (RAG) ----
+// ---- Knowledge Intelligence (RAG — Upload, Chunk, Vector, Store) ----
 const uploadDocSchema = z.object({
-  title: z.string().min(3).max(160),
+  title: z.string().min(2).max(160),
   category: z.enum(['Credit Policy', 'NBE Directive', 'SOP', 'Risk Framework', 'Compliance', 'Operations']),
   department: z.string().min(2).max(80),
   accessLevel: z.enum(['Public', 'Internal', 'Confidential']),
-  content: z.string().min(20).max(20000),
+  content: z.string().min(10).max(200000),
+  sourceFileName: z.string().max(240).optional(),
+  fileType: z.enum(['PDF', 'DOCX', 'TXT', 'XLSX', 'CSV']).optional(),
+  fileSizeBytes: z.number().nonnegative().optional(),
 });
 
-app.post('/api/knowledge/documents', requireAuth, (req: AuthedRequest, res) => {
-  const parsed = uploadDocSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Please complete all document fields.' });
+const uploadFileSchema = z.object({
+  title: z.string().max(160).optional(),
+  fileName: z.string().min(1).max(240),
+  mimeType: z.string().max(160).optional(),
+  base64Data: z.string().min(4),
+  category: z.enum(['Credit Policy', 'NBE Directive', 'SOP', 'Risk Framework', 'Compliance', 'Operations']),
+  department: z.string().min(2).max(80),
+  accessLevel: z.enum(['Public', 'Internal', 'Confidential']),
+});
+
+app.get('/api/knowledge/stats', requireAuth, async (_req: AuthedRequest, res) => {
+  const db = loadDb();
+  const changed = await ensureAllDocumentsIndexed(db);
+  if (changed) saveDb(db);
+  res.json({ stats: getVectorStoreStats(db) });
+});
+
+app.get('/api/knowledge/documents/:id/chunks', requireAuth, async (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const docId = String(req.params.id);
+  const authorized = sanitizeRoleView(db, req.user!).documents.find((d) => d.id === docId);
+  if (!authorized) {
+    res.status(404).json({ error: 'Authorized document not found.' });
     return;
   }
+  await ensureAllDocumentsIndexed(db);
+  res.json({
+    docId,
+    title: authorized.title,
+    chunks: getDocumentChunkSummaries(docId),
+  });
+});
+
+app.post('/api/knowledge/documents', requireAuth, async (req: AuthedRequest, res) => {
+  const parsed = uploadDocSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please complete all document fields (minimum 10 characters of content).' });
+    return;
+  }
+  try {
+    const db = loadDb();
+    const doc: KnowledgeDocument = {
+      id: `doc-${Date.now()}`,
+      title: parsed.data.title.trim(),
+      category: parsed.data.category,
+      department: parsed.data.department.trim(),
+      accessLevel: parsed.data.accessLevel,
+      version: 'v1.0',
+      freshness: 'Current' as const,
+      updatedAt: new Date().toISOString().slice(0, 10),
+      author: req.user!.name,
+      fileType: parsed.data.fileType ?? ('TXT' as const),
+      chunkCount: 0,
+      sourceFileName: parsed.data.sourceFileName,
+      fileSizeBytes: parsed.data.fileSizeBytes ?? Buffer.byteLength(parsed.data.content, 'utf-8'),
+      content: parsed.data.content.trim(),
+    };
+
+    const indexed = await indexDocumentVectors(doc, { allowRemoteEmbedding: true });
+    doc.chunkCount = indexed.chunkCount;
+    doc.vectorDim = indexed.vectorDim;
+    doc.embeddingModel = indexed.embeddingModel;
+    doc.indexedAt = new Date().toISOString();
+
+    db.documents.unshift(doc);
+    appendAudit(db, {
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'KNOWLEDGE_DOC_INGESTED',
+      domain: 'Knowledge RAG',
+      target: doc.title,
+      outcome: 'Success',
+      detail: `Chunked (${doc.chunkCount} chunks), vectorized (${doc.vectorDim}d ${doc.embeddingModel}), and stored with access ${doc.accessLevel}.`,
+    });
+    saveDb(db);
+    res.json({
+      doc,
+      documents: sanitizeRoleView(db, req.user!).documents,
+      stats: getVectorStoreStats(db),
+      auditLogs: db.auditLogs,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to chunk and vectorize document.' });
+  }
+});
+
+app.post('/api/knowledge/upload-file', requireAuth, async (req: AuthedRequest, res) => {
+  const parsed = uploadFileSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please select a valid document file and complete all metadata fields.' });
+    return;
+  }
+  try {
+    const extracted = await extractTextFromUploadedFile({
+      fileName: parsed.data.fileName,
+      mimeType: parsed.data.mimeType,
+      base64Data: parsed.data.base64Data,
+    });
+    const safeTitle =
+      parsed.data.title?.trim() ||
+      parsed.data.fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+
+    const db = loadDb();
+    const doc: KnowledgeDocument = {
+      id: `doc-${Date.now()}`,
+      title: safeTitle || parsed.data.fileName,
+      category: parsed.data.category,
+      department: parsed.data.department.trim(),
+      accessLevel: parsed.data.accessLevel,
+      version: 'v1.0',
+      freshness: 'Current' as const,
+      updatedAt: new Date().toISOString().slice(0, 10),
+      author: req.user!.name,
+      fileType: extracted.fileType,
+      chunkCount: 0,
+      sourceFileName: parsed.data.fileName,
+      fileSizeBytes: extracted.fileSizeBytes,
+      content: extracted.text.slice(0, 200000),
+    };
+
+    const indexed = await indexDocumentVectors(doc, { allowRemoteEmbedding: true });
+    doc.chunkCount = indexed.chunkCount;
+    doc.vectorDim = indexed.vectorDim;
+    doc.embeddingModel = indexed.embeddingModel;
+    doc.indexedAt = new Date().toISOString();
+
+    db.documents.unshift(doc);
+    appendAudit(db, {
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'KNOWLEDGE_FILE_VECTORIZED',
+      domain: 'Knowledge RAG',
+      target: doc.title,
+      outcome: 'Success',
+      detail: `Uploaded ${parsed.data.fileName} (${extracted.fileType}), chunked (${doc.chunkCount} chunks), vectorized (${doc.vectorDim}d ${doc.embeddingModel}), and stored.`,
+    });
+    saveDb(db);
+    res.json({
+      doc,
+      documents: sanitizeRoleView(db, req.user!).documents,
+      stats: getVectorStoreStats(db),
+      auditLogs: db.auditLogs,
+    });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to parse or index uploaded file.' });
+  }
+});
+
+app.delete('/api/knowledge/documents/:id', requireAuth, (req: AuthedRequest, res) => {
+  const docId = String(req.params.id);
   const db = loadDb();
-  const doc = {
-    id: `doc-${Date.now()}`,
-    title: parsed.data.title,
-    category: parsed.data.category,
-    department: parsed.data.department,
-    accessLevel: parsed.data.accessLevel,
-    version: 'v1.0',
-    freshness: 'Current' as const,
-    updatedAt: new Date().toISOString().slice(0, 10),
-    author: req.user!.name,
-    fileType: 'TXT' as const,
-    chunkCount: Math.max(1, Math.ceil(parsed.data.content.length / 260)),
-    content: parsed.data.content,
-  };
-  db.documents.unshift(doc);
+  const idx = db.documents.findIndex((d) => d.id === docId);
+  if (idx === -1) {
+    res.status(404).json({ error: 'Document not found.' });
+    return;
+  }
+  const [removed] = db.documents.splice(idx, 1);
+  const removedChunks = removeDocumentVectors(docId);
   appendAudit(db, {
     actor: req.user!.name,
     role: req.user!.role,
-    action: 'KNOWLEDGE_DOC_INGESTED',
+    action: 'KNOWLEDGE_DOC_DELETED',
     domain: 'Knowledge RAG',
-    target: doc.title,
+    target: removed.title,
     outcome: 'Success',
-    detail: `Indexed ${doc.chunkCount} semantic chunks with access level ${doc.accessLevel}.`,
+    detail: `Removed document and ${removedChunks} stored vector chunk(s).`,
   });
   saveDb(db);
-  res.json({ doc, documents: sanitizeRoleView(db, req.user!).documents, auditLogs: db.auditLogs });
+  res.json({
+    documents: sanitizeRoleView(db, req.user!).documents,
+    stats: getVectorStoreStats(db),
+    auditLogs: db.auditLogs,
+  });
+});
+
+app.post('/api/knowledge/reindex', requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const db = loadDb();
+    const summary = await reindexAllDocuments(db);
+    appendAudit(db, {
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'KNOWLEDGE_REINDEXED',
+      domain: 'Knowledge RAG',
+      target: `${summary.totalDocs} documents`,
+      outcome: 'Success',
+      detail: `Re-chunked and vectorized ${summary.totalChunks} chunks (${summary.vectorDim}d ${summary.embeddingModel}).`,
+    });
+    saveDb(db);
+    res.json({
+      summary,
+      documents: sanitizeRoleView(db, req.user!).documents,
+      stats: getVectorStoreStats(db),
+      auditLogs: db.auditLogs,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Re-indexing failed.' });
+  }
 });
 
 app.post('/api/knowledge/ask', requireAuth, async (req: AuthedRequest, res) => {
   const question = String(req.body?.question ?? '').trim();
   if (question.length < 3) {
-    res.status(400).json({ error: 'Enter a policy or regulatory question.' });
+    res.status(400).json({ error: 'Enter a policy or document question.' });
     return;
   }
   const db = loadDb();
-  const matchedDocs = retrieveRelevantDocs(db, question, req.user!.role, 3);
-  if (!matchedDocs.length) {
+  const matchedChunks = await searchKnowledgeChunks(db, question, req.user!.role, 6);
+  if (!matchedChunks.length) {
     res.json({
-      answer: 'No authorized institutional documents matched that query under your current role permissions.',
+      answer: 'I could not find this information in the uploaded documents available to your role. Please upload the relevant document in Knowledge Intelligence so I can answer from it.',
       citations: [],
     });
     return;
   }
   try {
+    const uniqueDocs = new Map<string, { id: string; title: string; version: string; category: string; accessLevel: string; chunkCount: number }>();
+    for (const r of matchedChunks) {
+      const existing = uniqueDocs.get(r.chunk.docId);
+      if (existing) {
+        existing.chunkCount += 1;
+      } else {
+        uniqueDocs.set(r.chunk.docId, {
+          id: r.chunk.docId,
+          title: r.chunk.docTitle,
+          version: r.chunk.version,
+          category: r.chunk.category,
+          accessLevel: r.chunk.accessLevel,
+          chunkCount: 1,
+        });
+      }
+    }
+
     const answer = await runAgentPrompt({
-      systemInstruction: 'You are the Policy RAG Agent in Agentic Bank. Answer strictly from the provided authorized documents. Distinguish official regulatory rules from AI summaries and cite document titles inline.',
-      userPrompt: `Authorized Excerpts:\n${matchedDocs.map((d) => `[${d.title} | ${d.version} | ${d.accessLevel}]: ${d.content}`).join('\n\n')}\n\nQuestion: ${question}`,
+      systemInstruction:
+        'You are the Knowledge Intelligence Assistant for CBE Agentic Bank. Answer STRICTLY from the provided retrieved document chunks only. Do not use any external knowledge. If the chunks do not contain the answer, clearly state that the uploaded documents do not cover the question. Never use markdown asterisks (* or **), hash symbols (#), or code fences. Use plain Title Case headings and the bullet symbol (•) cleanly. Cite document titles inline.',
+      userPrompt: `Retrieved Document Chunks:\n${matchedChunks
+        .map((r) => `[${r.chunk.docTitle} | ${r.chunk.version} | Chunk ${r.chunk.chunkIndex + 1} | Similarity ${r.score.toFixed(2)}]:\n${r.chunk.text}`)
+        .join('\n\n')}\n\nQuestion: ${question}`,
       thinkingLevel: 'low',
     });
+
     appendAudit(db, {
       executionId: generateExecutionId(),
       actor: 'Policy RAG Agent',
       role: 'AI Agent',
       action: 'RAG_QUERY_EXECUTED',
       domain: 'Knowledge RAG',
-      target: `${matchedDocs.length} cited docs`,
+      target: `${uniqueDocs.size} cited docs (${matchedChunks.length} chunks)`,
       outcome: 'Success',
       detail: `Question: "${question.slice(0, 80)}"`,
     });
     saveDb(db);
     res.json({
-      answer,
-      citations: matchedDocs.map((d) => ({ id: d.id, title: d.title, version: d.version, category: d.category, accessLevel: d.accessLevel })),
+      answer: stripMarkdownSymbols(answer),
+      citations: Array.from(uniqueDocs.values()),
+      chunks: matchedChunks.map((r) => ({
+        id: r.chunk.id,
+        docTitle: r.chunk.docTitle,
+        chunkIndex: r.chunk.chunkIndex,
+        score: r.score,
+        embeddingModel: r.chunk.embeddingModel,
+        excerpt: r.chunk.text.slice(0, 220),
+      })),
       auditLogs: db.auditLogs,
     });
   } catch (err) {
@@ -1386,11 +1595,12 @@ app.post('/api/reports/generate', requireAuth, async (req: AuthedRequest, res) =
   const title = String(req.body?.title ?? `${domain} Executive Report`).trim();
   const db = loadDb();
   try {
-    const content = await runAgentPrompt({
-      systemInstruction: 'You are the Executive Reporting Agent. Produce a concise, board-ready narrative report with sections: Executive Summary, Key Metrics, Top Risks & Exceptions, Recommended Actions. Use strictly the validated synthetic figures provided.',
-      userPrompt: `Report Title: ${title}\nDomain Focus: ${domain}\nVerified Context:\n${buildContextSummary(db, req.user!)}`,
+    const rawContent = await runAgentPrompt({
+      systemInstruction: 'You are the Executive Reporting Agent. Produce a concise, board-ready narrative report with sections: Executive Summary, Key Metrics, Top Risks & Exceptions, Recommended Actions. Use strictly the validated portal figures provided. Never use markdown asterisks (* or **) or hash symbols (#).',
+      userPrompt: `Report Title: ${title}\nFocus Area: ${domain}\nVerified Context:\n${buildContextSummary(db, req.user!)}`,
       thinkingLevel: 'low',
     });
+    const content = stripMarkdownSymbols(rawContent);
     const report = {
       id: `rep-${Date.now()}`,
       title,
@@ -2036,6 +2246,78 @@ app.post('/api/v1/workflows/:agentId/simulate', requireAuth, (req: AuthedRequest
   });
   saveDb(db);
   res.json({ checkpoint, checkpoints: listCheckpoints(20), auditLogs: db.auditLogs });
+});
+
+app.patch('/api/v1/workflows/:agentId/nodes/:nodeId', requireAuth, (req: AuthedRequest, res) => {
+  if (req.user!.role === 'Operations Officer') {
+    res.status(403).json({ error: 'Architecture / Risk governance role required to edit workflows.' });
+    return;
+  }
+  const patchSchema = z.object({
+    label: z.string().max(120).optional(),
+    type: z.enum(['tool', 'rule', 'llm', 'router', 'subgraph', 'human_gate', 'verifier', 'fanout', 'parallel_fanout', 'join', 'compensate']).optional(),
+    description: z.string().max(1000).optional(),
+    tool: z.string().max(120).nullable().optional(),
+    timeout_s: z.number().int().min(1).max(600).optional(),
+    on_error: z.string().max(120).nullable().optional(),
+    retry: z
+      .object({
+        max: z.number().int().min(0).max(5),
+        backoff: z.enum(['none', 'linear', 'exponential']),
+        only_if: z.string().max(120),
+      })
+      .nullable()
+      .optional(),
+    reads: z.array(z.string().max(80)).optional(),
+    writes: z.array(z.string().max(80)).optional(),
+    ontology: z
+      .object({
+        concepts_in: z.array(z.string().max(120)),
+        concepts_out: z.array(z.string().max(120)),
+      })
+      .optional(),
+    interrupt: z
+      .object({
+        role: z.string().min(1).max(120),
+        sla: z.string().min(2).max(40),
+        on_timeout: z.string().min(2).max(120),
+      })
+      .nullable()
+      .optional(),
+    outgoing_edges: z
+      .array(
+        z.object({
+          index: z.number().int().min(0),
+          to: z.string().min(1).max(120),
+          label: z.string().max(120).optional(),
+          when: z.string().max(240).optional(),
+          kind: z.enum(['normal', 'error', 'compensation', 'loop']).optional(),
+        })
+      )
+      .optional(),
+  });
+  const parsed = patchSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') });
+    return;
+  }
+  const result = updateWorkflowNode(String(req.params.agentId), String(req.params.nodeId), parsed.data);
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error, issues: result.issues });
+    return;
+  }
+  const db = loadDb();
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'WORKFLOW_NODE_UPDATED',
+    domain: 'Workflow Engine',
+    target: `${result.spec.workflow_id}:${String(req.params.nodeId)}`,
+    outcome: 'Success',
+    detail: `Updated node '${String(req.params.nodeId)}' and regenerated Mermaid/docs artefacts.`,
+  });
+  saveDb(db);
+  res.json({ ok: true, spec: result.spec, mermaid: result.mermaid, issues: result.issues, auditLogs: db.auditLogs });
 });
 
 async function start() {
