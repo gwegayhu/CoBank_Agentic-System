@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Lock, ShieldCheck, Building2, Users, Activity, Settings2 } from 'lucide-react';
 import type { UserRole } from '../types/banking';
-import { AltaLogo, AgenticBankMark } from './BrandMarks';
+import { AgenticBankMark } from './BrandMarks';
 
 interface LoginScreenProps {
   onLogin: (role: UserRole) => Promise<void>;
@@ -63,8 +63,7 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
         <div className="absolute inset-0 bg-gradient-to-t from-[#210A33]/92 via-[#3B1356]/60 to-[#1E0830]/45" />
         <div className="absolute inset-0 bg-gradient-to-tr from-[#6F2C91]/40 via-transparent to-[#D4AF37]/25" />
 
-        <div className="relative z-10 flex items-center justify-between">
-          <AltaLogo />
+        <div className="relative z-10 flex items-center justify-end">
           <span className="text-xs font-medium text-[#F5D06B] tracking-wide">
             Enterprise Banking Intelligence
           </span>
@@ -72,15 +71,20 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
 
         <div className="relative z-10 max-w-xl">
           <div className="mb-5">
-            <AgenticBankMark light />
+            <img
+              src="/assets/aistudio/image_51096244.png"
+              alt="Commercial Bank of Ethiopia logo"
+              className="w-20 h-20 object-contain drop-shadow-[0_6px_20px_rgba(242,183,5,0.4)]"
+            />
           </div>
           <h1 className="text-4xl font-bold tracking-tight text-white leading-tight [text-wrap:balance]">
-            Smarter Decisions.
-            <br />
-            A Stronger Bank.
+            CBE Agentic Bank
           </h1>
+          <p className="mt-2.5 text-lg font-semibold tracking-wide text-[#F5D06B]">
+            Trust. Act. Grow.
+          </p>
           <p className="mt-4 text-base text-purple-100/90 leading-relaxed">
-            Unified multi-agent banking intelligence across operations, financial performance, enterprise risk, AML network analysis, treasury liquidity, credit underwriting, and governed institutional knowledge.
+            Multi-agent intelligence across every core banking domain.
           </p>
 
           <div className="mt-8 grid grid-cols-3 gap-6 border-t border-[#D4AF37]/35 pt-6">
@@ -100,7 +104,7 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
         </div>
 
         <div className="relative z-10 text-xs text-purple-100/80 flex items-center gap-4">
-          <span>ALTA Computec PLC</span>
+          <span>ALTA Computec | ALTA AI</span>
           <span aria-hidden="true" className="text-[#D4AF37]">·</span>
           <span>Synthetic Demonstration Environment</span>
           <span aria-hidden="true" className="text-[#D4AF37]">·</span>

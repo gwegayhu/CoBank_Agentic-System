@@ -279,7 +279,7 @@ export function printAssistantReport(input: PdfReportInput): void {
 </head>
 <body>
   <div class="hdr">
-    <div class="eyebrow">CBE Agentic Bank · Think · Act · Grow</div>
+    <div class="eyebrow">CBE Agentic Bank · Trust. Act. Grow.</div>
     <h1>${htmlEscape(cleanAssistantText(input.title))}</h1>
     <div class="meta">${htmlEscape(input.subtitle || 'Grounded in Portal Data & Uploaded Documents')} · ${htmlEscape(input.timestamp || new Date().toLocaleString())}${input.author ? ` · Prepared for ${htmlEscape(input.author)}` : ''}</div>
   </div>

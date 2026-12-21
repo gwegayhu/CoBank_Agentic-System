@@ -1,15 +1,21 @@
 import { GoogleGenAI } from '@google/genai';
 
 let cachedClient: GoogleGenAI | null = null;
+let cachedKey: string | null = null;
 
 function getAiClient(): GoogleGenAI | null {
   const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) return null;
-  if (!cachedClient) {
+  if (!key) {
+    cachedClient = null;
+    cachedKey = null;
+    return null;
+  }
+  if (!cachedClient || cachedKey !== key) {
     cachedClient = new GoogleGenAI({
       apiKey: key,
       httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
     });
+    cachedKey = key;
   }
   return cachedClient;
 }
@@ -59,7 +65,7 @@ export async function runAgentPrompt(options: {
 }): Promise<string> {
   const ai = getAiClient();
   if (!ai) {
-    throw new Error('GEMINI_API_KEY is not configured in the server environment.');
+    throw new Error('GEMINI_API_KEY is not configured in the server environment. Add it in Settings > Secrets and restart the server.');
   }
 
   const formattingRule =
