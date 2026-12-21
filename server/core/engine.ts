@@ -16,6 +16,7 @@ import { detectPromptInjection, runNineCheckVerifier, wrapUntrustedBlock } from 
 import { classifyAgentsForQuery, runAgentPrompt } from '../gemini.ts';
 import { appendAudit, retrieveRelevantDocs } from '../store.ts';
 import { buildHandoffEnvelope, checkDelegationGuard, detectLanguageAndNormalize, verifyConstraintEcho } from './ifrr.ts';
+import { glossarySlice, routeIntentFromOntology } from '../ontology/service.ts';
 
 export interface WorkflowTemplateDef {
   id: string;
@@ -580,6 +581,20 @@ OUTPUT RULES:
       detected_lang: langMeta.detected_lang,
       dictionary_version: envelope.dictionary_version,
     },
+    ontology_context: (() => {
+      const routed = routeIntentFromOntology(prompt, executionId);
+      const gSlice = glossarySlice('orch', ['Request', 'Intent', 'PlanTemplate', 'Proposal', 'HandoffEnvelope']);
+      return routed
+        ? {
+            release_id: routed.release_id,
+            intent: routed.intent,
+            domain: routed.domain,
+            plan_template: routed.plan_template,
+            target_agents: routed.target_agents,
+            glossary_concepts: gSlice.entries.map((e) => e.id),
+          }
+        : undefined;
+    })(),
   };
 
   traceBuffer.unshift(trace);

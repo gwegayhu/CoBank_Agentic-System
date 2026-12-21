@@ -74,6 +74,37 @@ import {
   type IFRRLanguage,
   type IFRRLens,
 } from './server/core/dynamicIfrr.ts';
+import {
+  computeOntologySummary,
+  loadAllCrosswalks,
+  loadAllOntologies,
+  loadOntologyState,
+  loadPrimitives,
+} from './server/ontology/loader.ts';
+import {
+  crosswalkTranslate,
+  decideCrosswalk,
+  explainExecution,
+  getConcept,
+  getLabel,
+  getSubgraph,
+  resolveTerm,
+  reviewLabel,
+  routeIntentFromOntology,
+  validateOutput,
+  validateTransition,
+  verifyStandardRef,
+} from './server/ontology/service.ts';
+import { buildSmeTaskList, runVol7EvalSuite } from './server/ontology/evals.ts';
+import { ethiopianToGregorian, gregorianToEthiopian } from './server/ontology/calendar.ts';
+import {
+  compileWorkflowToMermaid,
+  findWorkflow,
+  loadAllWorkflows,
+  writeAllGeneratedArtefacts,
+} from './server/workflows/compiler.ts';
+import { listCheckpoints, runCompiledWorkflow } from './server/workflows/runtime.ts';
+import { validateWorkflowSpec } from './server/workflows/spec.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 
@@ -1693,6 +1724,318 @@ app.patch('/api/admin/modules/:id', requireAuth, (req: AuthedRequest, res) => {
   });
   saveDb(db);
   res.json({ modules: db.modules, auditLogs: db.auditLogs });
+});
+
+// ---- Volume 7: Ontology / Knowledge Graph & Executable Workflows API ----
+app.get('/api/v1/ontology/overview', requireAuth, (_req, res) => {
+  const onts = loadAllOntologies();
+  const crosswalks = loadAllCrosswalks();
+  const state = loadOntologyState();
+  const summaries = Array.from(onts.keys()).map((ns) => computeOntologySummary(ns)).filter(Boolean);
+  const ddlPath = path.resolve(process.cwd(), 'db', 'migrations', '001_ontology_schema.sql');
+  const ddlSql = fs.existsSync(ddlPath) ? fs.readFileSync(ddlPath, 'utf-8') : '';
+  res.json({
+    summaries,
+    crosswalks,
+    primitives: loadPrimitives(),
+    release_history: state.release_history.slice(0, 20),
+    unresolved_terms: state.unresolved_terms.slice(-20).reverse(),
+    validation_violations: state.validation_violations.slice(-20).reverse(),
+    crosswalk_failures: state.crosswalk_failures.slice(-20).reverse(),
+    usage_events: state.usage_events.slice(-40).reverse(),
+    sme_tasks: buildSmeTaskList(),
+    ddl_sql: ddlSql,
+  });
+});
+
+app.get('/api/v1/ontology/:ns', requireAuth, (req, res) => {
+  const ns = String(req.params.ns);
+  const ont = loadAllOntologies().get(ns);
+  if (!ont) {
+    res.status(404).json({ error: `Ontology namespace '${ns}' not found.` });
+    return;
+  }
+  const crosswalks = loadAllCrosswalks().filter((c) => c.source_ns === ns || c.target_ns === ns);
+  res.json({ ontology: ont, crosswalks, subgraph: getSubgraph(ns) });
+});
+
+app.get('/api/v1/ontology/:ns/concept/:name', requireAuth, (req, res) => {
+  const result = getConcept(String(req.params.ns), String(req.params.name));
+  if (!result) {
+    res.status(404).json({ error: 'Concept not found.' });
+    return;
+  }
+  res.json(result);
+});
+
+app.post('/api/v1/ontology/resolve', requireAuth, (req, res) => {
+  const schema = z.object({
+    text: z.string().min(1).max(200),
+    ns: z.string().min(2).max(40),
+    lang: z.enum(['en', 'am', 'om', 'ti', 'so']).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid resolve_term request.' });
+    return;
+  }
+  res.json(resolveTerm(parsed.data));
+});
+
+app.post('/api/v1/ontology/label', requireAuth, (req, res) => {
+  const schema = z.object({
+    ns: z.string().min(2),
+    concept: z.string().min(1),
+    lang: z.enum(['en', 'am', 'om', 'ti', 'so']),
+    purpose: z.enum(['internal', 'customer_facing']),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid label request.' });
+    return;
+  }
+  res.json(getLabel(parsed.data));
+});
+
+app.post('/api/v1/ontology/validate-output', requireAuth, (req, res) => {
+  const schema = z.object({
+    ns: z.string().min(2),
+    payload: z.record(z.string(), z.unknown()),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid validate_output request.' });
+    return;
+  }
+  res.json(validateOutput(parsed.data.ns, parsed.data.payload));
+});
+
+app.post('/api/v1/ontology/validate-transition', requireAuth, (req, res) => {
+  const schema = z.object({
+    ns: z.string().min(2),
+    concept: z.string().min(1),
+    from_state: z.string().min(1),
+    to_state: z.string().min(1),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid transition request.' });
+    return;
+  }
+  res.json(validateTransition(parsed.data.ns, parsed.data.concept, parsed.data.from_state, parsed.data.to_state));
+});
+
+app.post('/api/v1/ontology/crosswalk/translate', requireAuth, (req, res) => {
+  const schema = z.object({
+    src_ns: z.string().min(2),
+    dst_ns: z.string().min(2),
+    payload: z.record(z.string(), z.unknown()),
+    allow_proposed: z.boolean().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid crosswalk translation payload.' });
+    return;
+  }
+  res.json(
+    crosswalkTranslate(parsed.data.src_ns, parsed.data.dst_ns, parsed.data.payload, {
+      allowProposed: parsed.data.allow_proposed,
+    })
+  );
+});
+
+app.post('/api/v1/ontology/route', requireAuth, (req, res) => {
+  const prompt = String(req.body?.prompt ?? '').trim();
+  if (!prompt) {
+    res.status(400).json({ error: 'Prompt is required.' });
+    return;
+  }
+  res.json(routeIntentFromOntology(prompt));
+});
+
+app.get('/api/v1/ontology/explain/:execId', requireAuth, (req, res) => {
+  res.json(explainExecution(String(req.params.execId)));
+});
+
+app.post('/api/v1/ontology/labels/review', requireAuth, (req: AuthedRequest, res) => {
+  if (req.user!.role === 'Operations Officer') {
+    res.status(403).json({ error: 'Native-speaker / governance reviewer role required.' });
+    return;
+  }
+  const schema = z.object({
+    ns: z.string().min(2),
+    concept: z.string().min(1),
+    lang: z.enum(['en', 'am', 'om', 'ti', 'so']),
+    label_type: z.enum(['pref', 'alt', 'hidden']),
+    text: z.string().min(1),
+    next_status: z.enum(['machine_draft', 'reviewed', 'approved']),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid label review payload.' });
+    return;
+  }
+  const result = reviewLabel({ ...parsed.data, reviewer: req.user!.name });
+  if (!result.ok) {
+    res.status(404).json({ error: result.error });
+    return;
+  }
+  const db = loadDb();
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'ONTOLOGY_LABEL_REVIEWED',
+    domain: 'Ontology Governance',
+    target: `${parsed.data.ns}:${parsed.data.concept} [${parsed.data.lang}]`,
+    outcome: 'Success',
+    detail: `Label '${parsed.data.text}' moved to ${parsed.data.next_status}.`,
+  });
+  saveDb(db);
+  res.json({ ...result, auditLogs: db.auditLogs });
+});
+
+app.post('/api/v1/ontology/standards/verify', requireAuth, (req: AuthedRequest, res) => {
+  if (req.user!.role === 'Operations Officer') {
+    res.status(403).json({ error: 'SME or Risk/Admin role required to verify standards anchors.' });
+    return;
+  }
+  const schema = z.object({
+    ns: z.string().min(2),
+    concept: z.string().min(1),
+    standard: z.string().min(2),
+    ref_id: z.string().min(2),
+    verification: z.enum(['proposed', 'verified', 'rejected']),
+    standard_version: z.string().max(40).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid standards verification payload.' });
+    return;
+  }
+  const result = verifyStandardRef({ ...parsed.data, verified_by: req.user!.name });
+  if (!result.ok) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+  const db = loadDb();
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'ONTOLOGY_STANDARD_VERIFIED',
+    domain: 'Ontology Governance',
+    target: `${parsed.data.standard}:${parsed.data.ref_id}`,
+    outcome: 'Success',
+    detail: `Marked ${parsed.data.verification} by ${req.user!.name}.`,
+  });
+  saveDb(db);
+  res.json({ ...result, auditLogs: db.auditLogs });
+});
+
+app.post('/api/v1/ontology/crosswalks/:id/decide', requireAuth, (req: AuthedRequest, res) => {
+  if (req.user!.role === 'Operations Officer') {
+    res.status(403).json({ error: 'Architecture / Risk governance role required.' });
+    return;
+  }
+  const status = req.body?.status === 'approved' ? 'approved' : req.body?.status === 'rejected' ? 'rejected' : 'proposed';
+  const result = decideCrosswalk({
+    crosswalk_id: String(req.params.id),
+    status,
+    approved_by: req.user!.name,
+  });
+  if (!result.ok) {
+    res.status(404).json({ error: result.error });
+    return;
+  }
+  const db = loadDb();
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: `CROSSWALK_${status.toUpperCase()}`,
+    domain: 'Ontology Governance',
+    target: String(req.params.id),
+    outcome: status === 'approved' ? 'Success' : 'Flagged',
+    detail: `Crosswalk status updated to ${status} by ${req.user!.name}.`,
+  });
+  saveDb(db);
+  res.json({ ...result, auditLogs: db.auditLogs });
+});
+
+app.get('/api/v1/ontology/calendar/convert', requireAuth, (req, res) => {
+  try {
+    if (req.query.iso) {
+      res.json(gregorianToEthiopian(String(req.query.iso)));
+      return;
+    }
+    if (req.query.ec_year && req.query.ec_month && req.query.ec_day) {
+      const iso = ethiopianToGregorian(Number(req.query.ec_year), Number(req.query.ec_month), Number(req.query.ec_day));
+      res.json(gregorianToEthiopian(iso));
+      return;
+    }
+    res.json(gregorianToEthiopian(new Date().toISOString().slice(0, 10)));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Calendar conversion failed.' });
+  }
+});
+
+app.get('/api/v1/ontology/evals/run', requireAuth, (_req, res) => {
+  res.json(runVol7EvalSuite());
+});
+
+app.post('/api/v1/workflows/compile', requireAuth, (req: AuthedRequest, res) => {
+  if (req.user!.role !== 'Platform Administrator' && req.user!.role !== 'Executive (CEO Office)') {
+    res.status(403).json({ error: 'Administrator role required to regenerate artefacts.' });
+    return;
+  }
+  const files = writeAllGeneratedArtefacts();
+  res.json({ ok: true, generated_count: files.length });
+});
+
+app.get('/api/v1/workflows', requireAuth, (_req, res) => {
+  const wfs = loadAllWorkflows();
+  const list = Array.from(wfs.values()).map((spec) => ({
+    spec,
+    mermaid: compileWorkflowToMermaid(spec),
+    issues: validateWorkflowSpec(spec),
+  }));
+  res.json({ workflows: list, checkpoints: listCheckpoints(20) });
+});
+
+app.post('/api/v1/workflows/:agentId/simulate', requireAuth, (req: AuthedRequest, res) => {
+  const agentId = String(req.params.agentId);
+  const spec = findWorkflow(agentId);
+  if (!spec) {
+    res.status(404).json({ error: `Workflow '${agentId}' not found.` });
+    return;
+  }
+  const schema = z.object({
+    execution_key: z.string().max(80).optional(),
+    fault_injection: z.enum(['none', 'llm_unavailable', 'tool_timeout', 'kill_switch', 'validation_fail']).default('none'),
+    requires_human: z.boolean().optional(),
+  });
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid workflow simulation request.' });
+    return;
+  }
+  const checkpoint = runCompiledWorkflow({
+    spec,
+    executionKey: parsed.data.execution_key,
+    faultInjection: parsed.data.fault_injection,
+    initialState: { requires_human: parsed.data.requires_human ?? false },
+  });
+  const db = loadDb();
+  appendAudit(db, {
+    executionId: checkpoint.execution_key,
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'WORKFLOW_SIMULATED',
+    domain: 'Workflow Engine',
+    target: spec.workflow_id,
+    outcome: checkpoint.status === 'failed_safe' ? 'Flagged' : 'Success',
+    detail: `Fault=${parsed.data.fault_injection}; terminal=${checkpoint.terminal ?? checkpoint.status}; steps=${checkpoint.steps_executed.length}.`,
+  });
+  saveDb(db);
+  res.json({ checkpoint, checkpoints: listCheckpoints(20), auditLogs: db.auditLogs });
 });
 
 async function start() {

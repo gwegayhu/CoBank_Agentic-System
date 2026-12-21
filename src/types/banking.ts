@@ -14,6 +14,7 @@ export type NavRoute =
   | 'copilot'
   | 'agents'
   | 'traces'
+  | 'ontology'
   | 'reports'
   | 'admin';
 

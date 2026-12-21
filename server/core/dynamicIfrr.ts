@@ -8,6 +8,7 @@ import { listSignals } from './signalBus.ts';
 import { listTraces } from './engine.ts';
 import { getGlobalKillSwitch } from './policyEngine.ts';
 import { appendAudit, saveDb } from '../store.ts';
+import { loadAllOntologies, loadOntologyState } from '../ontology/loader.ts';
 
 export type IFRRLens = 'business' | 'agent_health';
 export type IFRRCategory = 'insight' | 'flag' | 'risk' | 'recommendation';
@@ -561,6 +562,61 @@ export const IFRR_RULE_REGISTRY: IFRRRule[] = [
     persistence: '1 trace', cooldown: 'PT2H', stale_data_max_age: 'PT2H',
     classification: 'internal', allowed_roles: PRIVILEGED_ROLES, proposal_template: null,
     outputs: ['insight'],
+  },
+  // Volume 7: Ontology & Crosswalk Health Rules (OT-01 to OT-06)
+  {
+    rule_id: 'OT-01', domain: 'agents', lens: 'agent_health', version: 1, status: 'active',
+    owner: 'Ontology Governance', source: 'Volume 7 Term Resolver', effective_from: '2026-12-21',
+    title: 'Unresolved-term rate in namespace', trigger_type: 'schedule',
+    metric: 'ontology.unresolved_terms_count', threshold_label: '> 0 unresolved terms',
+    persistence: '1 evaluation', cooldown: 'PT6H', stale_data_max_age: 'PT12H',
+    classification: 'internal', allowed_roles: PRIVILEGED_ROLES, proposal_template: 'approve_rule_change',
+    outputs: ['flag', 'recommendation'],
+  },
+  {
+    rule_id: 'OT-02', domain: 'agents', lens: 'agent_health', version: 1, status: 'active',
+    owner: 'Ontology Governance', source: 'Volume 7 validate_output', effective_from: '2026-12-21',
+    title: 'Output validation block violations', trigger_type: 'event',
+    metric: 'ontology.block_violations_count', threshold_label: '>= 1 block violation',
+    persistence: '1 evaluation', cooldown: 'PT2H', stale_data_max_age: 'PT12H',
+    classification: 'internal', allowed_roles: PRIVILEGED_ROLES, proposal_template: null,
+    outputs: ['flag', 'risk', 'recommendation'],
+  },
+  {
+    rule_id: 'OT-03', domain: 'agents', lens: 'agent_health', version: 1, status: 'active',
+    owner: 'Platform Architect', source: 'Volume 7 Crosswalk Engine', effective_from: '2026-12-21',
+    title: 'Handoff crosswalk failures (fail-closed)', trigger_type: 'event',
+    metric: 'ontology.crosswalk_failures_count', threshold_label: '>= 1 rejected field',
+    persistence: '1 evaluation', cooldown: 'PT2H', stale_data_max_age: 'PT12H',
+    classification: 'internal', allowed_roles: PRIVILEGED_ROLES, proposal_template: null,
+    outputs: ['flag', 'risk', 'recommendation'],
+  },
+  {
+    rule_id: 'OT-04', domain: 'agents', lens: 'agent_health', version: 1, status: 'active',
+    owner: 'Multilingual Review Lead', source: 'Volume 7 Label Registry', effective_from: '2026-12-21',
+    title: 'Local-language label review gap (machine_draft)', trigger_type: 'schedule',
+    metric: 'ontology.machine_draft_labels_count', threshold_label: '> 0 draft labels',
+    persistence: '1 evaluation', cooldown: 'P1D', stale_data_max_age: 'P1D',
+    classification: 'internal', allowed_roles: PRIVILEGED_ROLES, proposal_template: null,
+    outputs: ['flag', 'recommendation'],
+  },
+  {
+    rule_id: 'OT-05', domain: 'agents', lens: 'agent_health', version: 1, status: 'active',
+    owner: 'Ontology Governance', source: 'Volume 7 Usage Lineage', effective_from: '2026-12-21',
+    title: 'Deprecated concept still referenced', trigger_type: 'schedule',
+    metric: 'ontology.deprecated_usage_count', threshold_label: '>= 1 execution',
+    persistence: '1 evaluation', cooldown: 'P1D', stale_data_max_age: 'P1D',
+    classification: 'internal', allowed_roles: PRIVILEGED_ROLES, proposal_template: null,
+    outputs: ['insight'],
+  },
+  {
+    rule_id: 'OT-06', domain: 'agents', lens: 'agent_health', version: 1, status: 'active',
+    owner: 'Compliance & SME Council', source: 'Volume 7 Standards Registry', effective_from: '2026-12-21',
+    title: 'Unverified standards anchors (PROPOSED)', trigger_type: 'schedule',
+    metric: 'ontology.proposed_standards_count', threshold_label: '> 0 unverified anchors',
+    persistence: '1 evaluation', cooldown: 'P1D', stale_data_max_age: 'P1D',
+    classification: 'internal', allowed_roles: PRIVILEGED_ROLES, proposal_template: null,
+    outputs: ['flag', 'recommendation'],
   },
 ];
 
@@ -1651,6 +1707,91 @@ function evaluateAllCandidateItems(
     evidence: [{ evidence_id: 'EVD-AH-G2', label: 'Handoff envelope ledger', tool: 'ifrr.verify_constraint_echo', value: `${echoCount}/${traces.length}`, source_ref: 'Orchestration Engine', as_of: dataAsOf }],
     data_as_of: dataAsOf, language, store, domainMatch: true,
   }));
+
+  // Volume 7 Ontology Health Dynamic Items (OT-01 to OT-06)
+  try {
+    const onts = loadAllOntologies();
+    const ontState = loadOntologyState();
+    const allLabels = Array.from(onts.values()).flatMap((o) => o.labels);
+    const draftLocalLabels = allLabels.filter((l) => l.lang !== 'en' && l.review_status === 'machine_draft').length;
+    const allStandards = Array.from(onts.values()).flatMap((o) => o.standards);
+    const proposedStandards = allStandards.filter((s) => s.verification === 'proposed').length;
+    const blockViolations = ontState.validation_violations.filter((v) => v.severity === 'block').length;
+    const cwFailures = ontState.crosswalk_failures.length;
+
+    if (ontState.unresolved_terms.length > 0) {
+      push(makeItem({
+        item_id: 'IFRR-OT-01-F', rule: getRule('OT-01'), category: 'flag', chain_id: 'CHN-OT-01',
+        agent_id: requestedAgentId ?? 'agent-orch',
+        item_scope: { branch: 'All', freshness: 'live' },
+        title: `${ontState.unresolved_terms.length} unresolved term(s) abstained across namespaces`,
+        statement: `Resolve-term queries fell below the 0.45 confidence threshold and safely abstained instead of hallucinating concept mappings.`,
+        key_metric: `${ontState.unresolved_terms.length} unresolved`,
+        variables: { count: ontState.unresolved_terms.length },
+        severity: 'low', confidence: 0.94,
+        evidence: [{ evidence_id: 'EVD-OT-01', label: 'Unresolved term log', tool: 'ontology.resolve_term', value: `${ontState.unresolved_terms.length} items`, source_ref: 'data/ontology-state.json', as_of: dataAsOf }],
+        data_as_of: dataAsOf, language, store, domainMatch: true,
+      }));
+    }
+    if (blockViolations > 0) {
+      push(makeItem({
+        item_id: 'IFRR-OT-02-F', rule: getRule('OT-02'), category: 'flag', chain_id: 'CHN-OT-02',
+        agent_id: requestedAgentId ?? 'agent-orch',
+        item_scope: { branch: 'All', freshness: 'live' },
+        title: `${blockViolations} ontology block constraint violation(s) intercepted`,
+        statement: `Runtime validate_output blocked schema/negative-constraint violations (includes fixture verification runs).`,
+        key_metric: `${blockViolations} blocked`,
+        variables: { count: blockViolations },
+        severity: 'medium', confidence: 0.96,
+        evidence: [{ evidence_id: 'EVD-OT-02', label: 'Constraint enforcement log', tool: 'ontology.validate_output', value: `${blockViolations} blocks`, source_ref: 'Volume 7 Validator', as_of: dataAsOf }],
+        data_as_of: dataAsOf, language, store, domainMatch: true,
+      }));
+    }
+    if (cwFailures > 0) {
+      push(makeItem({
+        item_id: 'IFRR-OT-03-F', rule: getRule('OT-03'), category: 'flag', chain_id: 'CHN-OT-03',
+        agent_id: requestedAgentId ?? 'agent-orch',
+        item_scope: { branch: 'All', freshness: 'live' },
+        title: `${cwFailures} unmapped/unapproved handoff field(s) rejected`,
+        statement: `Crosswalk fail-closed guard prevented unapproved or internal fields from crossing agent namespace boundaries.`,
+        key_metric: `${cwFailures} rejected`,
+        variables: { count: cwFailures },
+        severity: 'medium', confidence: 0.98,
+        evidence: [{ evidence_id: 'EVD-OT-03', label: 'Crosswalk rejection log', tool: 'ontology.crosswalk_translate', value: `${cwFailures} rejected`, source_ref: 'pilot_crosswalks.yaml', as_of: dataAsOf }],
+        data_as_of: dataAsOf, language, store, domainMatch: true,
+      }));
+    }
+    if (draftLocalLabels > 0) {
+      push(makeItem({
+        item_id: 'IFRR-OT-04-F', rule: getRule('OT-04'), category: 'flag', chain_id: 'CHN-OT-04',
+        agent_id: requestedAgentId ?? 'agent-scam-intake',
+        item_scope: { branch: 'All', freshness: 'periodic' },
+        title: `${draftLocalLabels} local-language labels await native-speaker approval`,
+        statement: `Amharic, Afaan Oromo, Tigrinya, and Somali labels are marked machine_draft and blocked from customer-facing templates until approved.`,
+        key_metric: `${draftLocalLabels} drafts`,
+        variables: { count: draftLocalLabels },
+        severity: 'low', confidence: 0.99,
+        evidence: [{ evidence_id: 'EVD-OT-04', label: 'Label review queue', tool: 'ontology.labels', value: `${draftLocalLabels} machine_draft`, source_ref: 'server/ontology/library/*/labels.yaml', as_of: dataAsOf }],
+        data_as_of: dataAsOf, language, store, domainMatch: true,
+      }));
+    }
+    if (proposedStandards > 0) {
+      push(makeItem({
+        item_id: 'IFRR-OT-06-F', rule: getRule('OT-06'), category: 'flag', chain_id: 'CHN-OT-06',
+        agent_id: requestedAgentId ?? 'agent-orch',
+        item_scope: { branch: 'All', freshness: 'periodic' },
+        title: `${proposedStandards} BIAN/FIBO/ISO/NBE anchors awaiting SME verification`,
+        statement: `All standards anchors stay strictly PROPOSED and excluded from customer-facing/regulatory output until a named SME records verified_by.`,
+        key_metric: `${proposedStandards} proposed`,
+        variables: { count: proposedStandards },
+        severity: 'low', confidence: 0.99,
+        evidence: [{ evidence_id: 'EVD-OT-06', label: 'Standards anchor registry', tool: 'ontology.standards', value: `${proposedStandards}/${allStandards.length} proposed`, source_ref: 'server/ontology/library/*/standards.yaml', as_of: dataAsOf }],
+        data_as_of: dataAsOf, language, store, domainMatch: true,
+      }));
+    }
+  } catch {
+    // Keep IFRR responsive even if ontology YAML is being edited
+  }
 
   return { items, dataAsOf, partialSources };
 }

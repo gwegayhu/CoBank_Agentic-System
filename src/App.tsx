@@ -23,6 +23,7 @@ import {
   ChevronDown,
   ShieldCheck,
   ClipboardCheck,
+  Network,
 } from 'lucide-react';
 import type { AuthUser, NavRoute, PlatformSnapshot, UserRole } from './types/banking';
 import { apiFetch, setApiToken, setUnauthorizedHandler } from './lib/api';
@@ -44,6 +45,7 @@ import { ReportsView } from './components/views/ReportsView';
 import { AdminView } from './components/views/AdminView';
 import { ScamDefenseView } from './components/views/ScamDefenseView';
 import { TracesEvalsView } from './components/views/TracesEvalsView';
+import { OntologyWorkflowView } from './components/views/OntologyWorkflowView';
 
 const NAV_PRIMARY: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'executive', label: 'Executive Cockpit', icon: Home },
@@ -64,6 +66,7 @@ const NAV_SECONDARY: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'copilot', label: 'Agentic Copilot', icon: Sparkles },
   { id: 'agents', label: 'Agent Management', icon: Bot },
   { id: 'traces', label: 'Traces & Evals', icon: ClipboardCheck },
+  { id: 'ontology', label: 'Ontology & Workflows', icon: Network },
   { id: 'reports', label: 'Reports', icon: FileText },
   { id: 'admin', label: 'Platform Administration', icon: Settings },
 ];
@@ -551,6 +554,12 @@ export default function App() {
             )}
             {route === 'traces' && (
               <TracesEvalsView
+                onAuditUpdate={(auditLogs) => setSnapshot((s) => (s ? { ...s, auditLogs } : s))}
+                onToast={showToast}
+              />
+            )}
+            {route === 'ontology' && (
+              <OntologyWorkflowView
                 onAuditUpdate={(auditLogs) => setSnapshot((s) => (s ? { ...s, auditLogs } : s))}
                 onToast={showToast}
               />

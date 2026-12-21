@@ -166,6 +166,14 @@ export interface ExecutionTrace {
     detected_lang: string;
     dictionary_version: string;
   };
+  ontology_context?: {
+    release_id: string;
+    intent: string;
+    domain: string;
+    plan_template: string;
+    target_agents: string[];
+    glossary_concepts: string[];
+  };
 }
 
 export interface AutonomyGrant {
