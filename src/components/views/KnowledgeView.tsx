@@ -81,19 +81,25 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
 
   const [stats, setStats] = useState<VectorStats | null>(null);
   const [reindexing, setReindexing] = useState(false);
+  const [reindexingDocId, setReindexingDocId] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [lastUploadedDoc, setLastUploadedDoc] = useState<KnowledgeDocument | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Upload modal state
   const [showUpload, setShowUpload] = useState(false);
   const [uploadMode, setUploadMode] = useState<'file' | 'paste'>('file');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<KnowledgeDocument['category']>('SOP');
   const [department, setDepartment] = useState('Operations');
   const [accessLevel, setAccessLevel] = useState<KnowledgeDocument['accessLevel']>('Internal');
+  const [chunkSize, setChunkSize] = useState(650);
+  const [chunkOverlap, setChunkOverlap] = useState(110);
   const [content, setContent] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -142,51 +148,111 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
   }
 
   function resetUploadForm() {
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setTitle('');
     setContent('');
+    setChunkSize(650);
+    setChunkOverlap(110);
+    setUploadProgress(null);
     setUploadError(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  function addFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const list = Array.from(files);
+    setSelectedFiles((prev) => {
+      const existing = new Set(prev.map((f) => `${f.name}-${f.size}`));
+      const next = [...prev];
+      for (const f of list) {
+        if (!existing.has(`${f.name}-${f.size}`)) {
+          next.push(f);
+        }
+      }
+      return next;
+    });
+    if (list.length === 1 && !title.trim()) {
+      setTitle(list[0].name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+    }
   }
 
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
     setUploadError(null);
+    setActionError(null);
     setUploading(true);
+    setUploadProgress(null);
+
+    const safeChunkSize = Math.min(2000, Math.max(200, Math.round(Number(chunkSize) || 650)));
+    const safeOverlap = Math.min(
+      Math.floor(safeChunkSize * 0.45),
+      Math.max(0, Math.round(Number(chunkOverlap) || 0))
+    );
+
     try {
       if (uploadMode === 'file') {
-        if (!selectedFile) {
-          setUploadError('Please select a file (PDF, DOCX, TXT, MD, CSV, or JSON).');
+        if (selectedFiles.length === 0) {
+          setUploadError('Please select at least one file (PDF, DOCX, TXT, MD, CSV, or JSON).');
           setUploading(false);
           return;
         }
-        if (selectedFile.size > 10 * 1024 * 1024) {
-          setUploadError('File size exceeds the 10 MB upload limit.');
+        const oversized = selectedFiles.find((f) => f.size > 10 * 1024 * 1024);
+        if (oversized) {
+          setUploadError(`"${oversized.name}" exceeds the 10 MB upload limit.`);
           setUploading(false);
           return;
         }
-        const base64Data = await readFileAsBase64(selectedFile);
-        const res = await apiFetch<{
-          doc: KnowledgeDocument;
-          documents: KnowledgeDocument[];
-          stats: VectorStats;
-        }>('/api/knowledge/upload-file', {
-          method: 'POST',
-          body: JSON.stringify({
-            title: title.trim() || undefined,
-            fileName: selectedFile.name,
-            mimeType: selectedFile.type,
-            base64Data,
-            category,
-            department,
-            accessLevel,
-          }),
-        });
-        onDocumentsChange(res.documents);
-        setStats(res.stats);
+
+        let totalChunksCreated = 0;
+        let lastDoc: KnowledgeDocument | null = null;
+        let latestDocs: KnowledgeDocument[] | null = null;
+        let latestStats: VectorStats | null = null;
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const file = selectedFiles[i];
+          setUploadProgress(`Chunking & vectorizing ${i + 1} of ${selectedFiles.length}: ${file.name}...`);
+          const base64Data = await readFileAsBase64(file);
+          const docTitle =
+            selectedFiles.length === 1 && title.trim()
+              ? title.trim()
+              : undefined;
+          const res = await apiFetch<{
+            doc: KnowledgeDocument;
+            documents: KnowledgeDocument[];
+            stats: VectorStats;
+          }>('/api/knowledge/upload-file', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: docTitle,
+              fileName: file.name,
+              mimeType: file.type,
+              base64Data,
+              category,
+              department,
+              accessLevel,
+              chunkSize: safeChunkSize,
+              chunkOverlap: safeOverlap,
+            }),
+          });
+          lastDoc = res.doc;
+          latestDocs = res.documents;
+          latestStats = res.stats;
+          totalChunksCreated += res.doc.chunkCount;
+        }
+
+        if (latestDocs) onDocumentsChange(latestDocs);
+        if (latestStats) setStats(latestStats);
+        setLastUploadedDoc(lastDoc);
         onAuditRefresh();
-        setStatusBanner(
-          `Uploaded "${res.doc.title}" — ${res.doc.chunkCount} chunk(s) vectorized (${res.doc.vectorDim ?? 256}d ${res.doc.embeddingModel ?? 'local-tfidf-256'}) and stored.`
-        );
+        if (selectedFiles.length === 1 && lastDoc) {
+          setStatusBanner(
+            `Uploaded "${lastDoc.title}" — ${lastDoc.chunkCount} chunk(s) vectorized (${lastDoc.vectorDim ?? 256}d ${lastDoc.embeddingModel ?? 'local-tfidf-256'}) and stored.`
+          );
+        } else {
+          setStatusBanner(
+            `Uploaded ${selectedFiles.length} document(s) — ${totalChunksCreated} total chunk(s) vectorized and stored.`
+          );
+        }
         setShowUpload(false);
         resetUploadForm();
       } else {
@@ -195,16 +261,26 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
           setUploading(false);
           return;
         }
+        setUploadProgress('Chunking & vectorizing text...');
         const res = await apiFetch<{
           doc: KnowledgeDocument;
           documents: KnowledgeDocument[];
           stats: VectorStats;
         }>('/api/knowledge/documents', {
           method: 'POST',
-          body: JSON.stringify({ title, category, department, accessLevel, content }),
+          body: JSON.stringify({
+            title,
+            category,
+            department,
+            accessLevel,
+            content,
+            chunkSize: safeChunkSize,
+            chunkOverlap: safeOverlap,
+          }),
         });
         onDocumentsChange(res.documents);
         setStats(res.stats);
+        setLastUploadedDoc(res.doc);
         onAuditRefresh();
         setStatusBanner(
           `Indexed "${res.doc.title}" — ${res.doc.chunkCount} chunk(s) vectorized (${res.doc.vectorDim ?? 256}d ${res.doc.embeddingModel ?? 'local-tfidf-256'}) and stored.`
@@ -216,6 +292,7 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
       setUploadError(err instanceof Error ? err.message : 'Document upload and vectorization failed.');
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   }
 
@@ -233,8 +310,35 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
     }
   }
 
+  async function handleReindexSingle(doc: KnowledgeDocument) {
+    setReindexingDocId(doc.id);
+    setActionError(null);
+    try {
+      const res = await apiFetch<{
+        doc: KnowledgeDocument;
+        documents: KnowledgeDocument[];
+        stats: VectorStats;
+      }>(`/api/knowledge/documents/${doc.id}/reindex`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      onDocumentsChange(res.documents);
+      setStats(res.stats);
+      setLastUploadedDoc(res.doc);
+      onAuditRefresh();
+      setStatusBanner(
+        `Re-vectorized "${res.doc.title}" — ${res.doc.chunkCount} chunk(s) (${res.doc.vectorDim ?? 256}d ${res.doc.embeddingModel ?? 'local-tfidf-256'}).`
+      );
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to re-vectorize document.');
+    } finally {
+      setReindexingDocId(null);
+    }
+  }
+
   async function handleDeleteDoc(doc: KnowledgeDocument) {
     setDeletingId(doc.id);
+    setActionError(null);
     try {
       const res = await apiFetch<{ documents: KnowledgeDocument[]; stats: VectorStats }>(
         `/api/knowledge/documents/${doc.id}`,
@@ -244,7 +348,10 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
       setStats(res.stats);
       onAuditRefresh();
       setStatusBanner(`Deleted "${doc.title}" and its stored vector chunks.`);
+      if (lastUploadedDoc?.id === doc.id) setLastUploadedDoc(null);
       if (inspectDoc?.id === doc.id) setInspectDoc(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to delete document.');
     } finally {
       setDeletingId(null);
     }
@@ -253,18 +360,21 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
   async function handleReindex() {
     setReindexing(true);
     setStatusBanner(null);
+    setActionError(null);
     try {
       const res = await apiFetch<{
         summary: { totalDocs: number; totalChunks: number; embeddingModel: string; vectorDim: number };
         documents: KnowledgeDocument[];
         stats: VectorStats;
-      }>('/api/knowledge/reindex', { method: 'POST' });
+      }>('/api/knowledge/reindex', { method: 'POST', body: JSON.stringify({}) });
       onDocumentsChange(res.documents);
       setStats(res.stats);
       onAuditRefresh();
       setStatusBanner(
         `Re-indexed ${res.summary.totalDocs} documents into ${res.summary.totalChunks} stored vector chunks (${res.summary.vectorDim}d ${res.summary.embeddingModel}).`
       );
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Re-indexing failed.');
     } finally {
       setReindexing(false);
     }
@@ -274,7 +384,8 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
     <div className="space-y-4">
       <PageHeader
         variant="hero"
-        title="Knowledge Intelligence (Enterprise RAG)"
+        eyebrow="Platform Admin & Governance"
+        title="Knowledge Base"
         subtitle="Upload PDF, DOCX, TXT, MD, CSV, or JSON documents — automatically chunked, vectorized, stored, and queried by the AI Assistant"
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
@@ -302,19 +413,38 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
         }
       />
 
+      {actionError && (
+        <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
       {statusBanner && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#047857]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#047857]">
           <span className="inline-flex items-center gap-2 font-medium">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             {statusBanner}
           </span>
-          <button
-            type="button"
-            onClick={() => setStatusBanner(null)}
-            className="p-0.5 hover:bg-emerald-100 rounded cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {lastUploadedDoc && (
+              <button
+                type="button"
+                onClick={() => openChunkInspector(lastUploadedDoc)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-emerald-300 text-[#047857] hover:bg-emerald-50 text-[11px] font-semibold cursor-pointer"
+              >
+                <Eye className="w-3 h-3" />
+                Inspect Chunks &amp; Vectors
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setStatusBanner(null)}
+              className="p-0.5 hover:bg-emerald-100 rounded cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -377,7 +507,7 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-[#1E153B]">
             <BookOpen className="w-4 h-4 text-[#5B32B0]" />
-            Ask the Uploaded Documents Assistant (RAG Vector Search)
+            Ask the Knowledge Base Assistant (RAG Vector Search)
           </div>
           <span className="text-[11px] text-slate-500">Strictly grounded in uploaded repository chunks only</span>
         </div>
@@ -442,8 +572,8 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
               <PdfActionBar
                 compact
                 getReportInput={() => ({
-                  title: question || 'Knowledge Intelligence Answer',
-                  subtitle: 'Knowledge Intelligence · Vector RAG Sources',
+                  title: question || 'Knowledge Base Answer',
+                  subtitle: 'Knowledge Base · Vector RAG Sources',
                   timestamp: new Date().toLocaleString(),
                   sections: [
                     {
@@ -507,6 +637,16 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
+                    disabled={reindexingDocId === doc.id}
+                    onClick={() => handleReindexSingle(doc)}
+                    title="Re-chunk & re-vectorize this document"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-[#F5F3FF] text-[10.5px] font-semibold text-[#5B32B0] cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${reindexingDocId === doc.id ? 'animate-spin' : ''}`} />
+                    Vectorize
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => openChunkInspector(doc)}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-[#EEF2FF] text-[10.5px] font-semibold text-[#1E153B] cursor-pointer"
                   >
@@ -532,11 +672,11 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
       {/* Upload / Ingest Modal */}
       {showUpload && (
         <div className="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-4">
-          <form onSubmit={handleUpload} className="bg-white rounded-xl w-full max-w-lg p-5 space-y-3.5 shadow-xl">
+          <form onSubmit={handleUpload} className="bg-white rounded-xl w-full max-w-lg p-5 space-y-3.5 shadow-xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
               <div>
-                <h3 className="text-sm font-bold text-[#1E153B]">Upload Document — Chunk, Vectorize &amp; Store</h3>
-                <p className="text-[11px] text-slate-500">Supports PDF, DOCX, TXT, MD, CSV, and JSON (up to 10 MB)</p>
+                <h3 className="text-sm font-bold text-[#1E153B]">Upload to Knowledge Base — Chunk &amp; Vectorize</h3>
+                <p className="text-[11px] text-slate-500">Supports PDF, DOCX, TXT, MD, CSV, and JSON (up to 10 MB per file)</p>
               </div>
               <button
                 type="button"
@@ -555,7 +695,7 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
                   uploadMode === 'file' ? 'bg-white text-[#1E153B] shadow-xs' : 'text-slate-600'
                 }`}
               >
-                Upload File
+                Upload File(s)
               </button>
               <button
                 type="button"
@@ -572,8 +712,15 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required={uploadMode === 'paste'}
-              placeholder={uploadMode === 'file' ? 'Document Title (optional — defaults to filename)' : 'Document Title'}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#5B32B0]"
+              disabled={uploadMode === 'file' && selectedFiles.length > 1}
+              placeholder={
+                uploadMode === 'file'
+                  ? selectedFiles.length > 1
+                    ? 'Multiple files selected — titles will match filenames'
+                    : 'Document Title (optional — defaults to filename)'
+                  : 'Document Title'
+              }
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#5B32B0] disabled:bg-slate-50 disabled:text-slate-400"
             />
 
             <div className="grid grid-cols-3 gap-2">
@@ -606,62 +753,110 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
               </select>
             </div>
 
-            {uploadMode === 'file' ? (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragActive(true);
-                }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragActive(false);
-                  const f = e.dataTransfer.files?.[0];
-                  if (f) {
-                    setSelectedFile(f);
-                    if (!title.trim()) {
-                      setTitle(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
-                    }
-                  }
-                }}
-                onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
-                  dragActive
-                    ? 'border-[#5B32B0] bg-[#F5F3FF]'
-                    : 'border-slate-300 bg-slate-50 hover:border-[#7C4DFF]'
-                }`}
-              >
+            {/* Chunking Configuration */}
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-[#F8F9FC] border border-slate-200">
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#1E153B] mb-1">
+                  <span>Chunk Size</span>
+                  <span className="tabular-nums text-[#5B32B0]">{chunkSize} chars</span>
+                </div>
                 <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.docx,.txt,.md,.csv,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv,application/json"
-                  className="hidden"
+                  type="range"
+                  min={200}
+                  max={2000}
+                  step={50}
+                  value={chunkSize}
                   onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) {
-                      setSelectedFile(f);
-                      if (!title.trim()) {
-                        setTitle(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
-                      }
-                    }
+                    const nextSize = Number(e.target.value);
+                    setChunkSize(nextSize);
+                    const maxOv = Math.floor(nextSize * 0.45);
+                    if (chunkOverlap > maxOv) setChunkOverlap(maxOv);
                   }}
+                  className="w-full accent-[#5B32B0]"
                 />
-                <Upload className="w-7 h-7 mx-auto text-[#5B32B0] mb-2" />
-                {selectedFile ? (
-                  <div>
-                    <div className="text-xs font-bold text-[#1E153B]">{selectedFile.name}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {formatBytes(selectedFile.size)} · Ready to extract, chunk &amp; vectorize
-                    </div>
-                  </div>
-                ) : (
+              </div>
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#1E153B] mb-1">
+                  <span>Chunk Overlap</span>
+                  <span className="tabular-nums text-[#5B32B0]">{chunkOverlap} chars</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.min(400, Math.floor(chunkSize * 0.45))}
+                  step={10}
+                  value={chunkOverlap}
+                  onChange={(e) => setChunkOverlap(Number(e.target.value))}
+                  className="w-full accent-[#5B32B0]"
+                />
+              </div>
+            </div>
+
+            {uploadMode === 'file' ? (
+              <div className="space-y-2">
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
+                  }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragActive(false);
+                    addFiles(e.dataTransfer.files);
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
+                    dragActive
+                      ? 'border-[#5B32B0] bg-[#F5F3FF]'
+                      : 'border-slate-300 bg-slate-50 hover:border-[#7C4DFF]'
+                  }`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept=".pdf,.docx,.txt,.md,.csv,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/csv,application/json"
+                    className="hidden"
+                    onChange={(e) => addFiles(e.target.files)}
+                  />
+                  <Upload className="w-7 h-7 mx-auto text-[#5B32B0] mb-2" />
                   <div>
                     <div className="text-xs font-semibold text-[#1E153B]">
-                      Click to choose a file or drag and drop here
+                      {selectedFiles.length > 0
+                        ? 'Click to add more files or drop them here'
+                        : 'Click to choose file(s) or drag and drop here'}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5">
-                      PDF, DOCX, TXT, MD, CSV, or JSON · Automatically stored in vector index
+                      PDF, DOCX, TXT, MD, CSV, or JSON · Auto-chunked &amp; vectorized into index
                     </div>
+                  </div>
+                </div>
+
+                {selectedFiles.length > 0 && (
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                    {selectedFiles.map((file, idx) => (
+                      <div
+                        key={`${file.name}-${file.size}`}
+                        className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText className="w-3.5 h-3.5 text-[#5B32B0] shrink-0" />
+                          <span className="font-medium text-[#1E153B] truncate">{file.name}</span>
+                          <span className="text-[10.5px] text-slate-400 shrink-0 tabular-nums">
+                            {formatBytes(file.size)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedFiles((prev) => prev.filter((_, i) => i !== idx))}
+                          className="p-0.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                          aria-label={`Remove ${file.name}`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -674,6 +869,13 @@ export function KnowledgeView({ snapshot, onDocumentsChange, onAuditRefresh }: P
                 placeholder="Paste policy text, directive summary, or SOP instructions..."
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#5B32B0]"
               />
+            )}
+
+            {uploadProgress && (
+              <div className="p-2.5 rounded-lg bg-[#F5F3FF] border border-purple-200 text-xs text-[#5B32B0] flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                {uploadProgress}
+              </div>
             )}
 
             {uploadError && (

@@ -1,0 +1,253 @@
+workflow_id: rca.manage_incident
+agent_id: infra_rca
+title: Incident Correlation & Root-Cause Management
+version: 2
+ontology_release_ref: infra_rca@2
+state_schema: contracts.InfraRcaState
+state_keys:
+  - alert_groups
+  - incident
+  - coverage_low
+  - data_quality
+  - cmdb_context
+  - root_candidates
+  - change_events
+  - business_impact
+  - hypotheses
+  - severity_high
+  - ic_acked
+  - directive_refs
+  - ticket
+  - recovered
+  - verification_ok
+  - post_incident_seed
+  - verified
+budgets:
+  max_steps: 40
+  max_seconds: 120
+  max_tokens: 6000
+  max_cost: CONFIG
+checkpoint: file_backed_dev
+entry: ingest_alert_groups
+nodes:
+  - id: ingest_alert_groups
+    label: Ingest Alert Groups (All Domains)
+    type: tool
+    tool: telemetry.ingest_alert_groups
+    reads: [alert_groups]
+    writes: [alert_groups]
+    ontology:
+      concepts_in: [infra_rca:AlertGroup]
+      concepts_out: [infra_rca:AlertGroup]
+    timeout_s: 20
+  - id: merge_into_incident
+    label: Merge Into Incident (Topology + Window)
+    type: rule
+    reads: [alert_groups]
+    writes: [incident]
+    ontology:
+      concepts_in: [infra_rca:AlertGroup]
+      concepts_out: [infra_rca:Incident]
+    timeout_s: 15
+  - id: data_quality_check
+    label: Data Quality & Clock Skew Check
+    type: rule
+    reads: [incident, alert_groups]
+    writes: [coverage_low, data_quality]
+    ontology:
+      concepts_in: [infra_rca:CollectorSource]
+      concepts_out: [infra_rca:DataQuality]
+    timeout_s: 10
+  - id: flag_data_gap
+    label: Flag Data Gap (DataQuality=partial)
+    type: rule
+    reads: [data_quality]
+    writes: [data_quality]
+    ontology:
+      concepts_in: [infra_rca:DataQuality]
+      concepts_out: [infra_rca:DataQuality]
+    timeout_s: 10
+  - id: enrich_context_cmdb_graph
+    label: Enrich Context (CMDB Dependency Graph)
+    type: tool
+    tool: cmdb.enrich_graph
+    reads: [incident]
+    writes: [cmdb_context]
+    ontology:
+      concepts_in: [infra_rca:Asset, infra_rca:Dependency]
+      concepts_out: [infra_rca:Asset, infra_rca:Dependency]
+    timeout_s: 20
+  - id: topology_root_candidates
+    label: Topology Root Candidates & Symptom Collapse
+    type: rule
+    reads: [cmdb_context, incident]
+    writes: [root_candidates]
+    ontology:
+      concepts_in: [infra_rca:Asset, infra_rca:Symptom]
+      concepts_out: [infra_rca:RootCandidate, infra_rca:Symptom]
+    timeout_s: 20
+  - id: change_correlation
+    label: Correlate Recent Change Events
+    type: tool
+    tool: change.lookup_window
+    reads: [root_candidates, incident]
+    writes: [change_events]
+    ontology:
+      concepts_in: [infra_rca:RootCandidate]
+      concepts_out: [infra_rca:ChangeEvent]
+    timeout_s: 15
+  - id: business_impact_estimation
+    label: Estimate Business Impact (Source-Backed)
+    type: tool
+    tool: impact.service_graph
+    reads: [root_candidates, cmdb_context]
+    writes: [business_impact]
+    ontology:
+      concepts_in: [infra_rca:BusinessService]
+      concepts_out: [infra_rca:BusinessImpact, infra_rca:BlastRadius]
+    timeout_s: 20
+  - id: rank_hypotheses
+    label: Rank Hypotheses (Rules Score + Evidence LLM)
+    type: llm
+    reads: [root_candidates, change_events, business_impact]
+    writes: [hypotheses, severity_high]
+    ontology:
+      concepts_in: [infra_rca:RootCandidate, infra_rca:ChangeEvent, infra_rca:Evidence]
+      concepts_out: [infra_rca:Hypothesis]
+    timeout_s: 30
+    on_error: template_hypotheses
+  - id: template_hypotheses
+    label: Fallback Template Hypotheses (No LLM)
+    type: rule
+    reads: [root_candidates, change_events]
+    writes: [hypotheses, severity_high]
+    ontology:
+      concepts_in: [infra_rca:RootCandidate]
+      concepts_out: [infra_rca:Hypothesis]
+    timeout_s: 10
+  - id: severity_one_or_two
+    label: Severity 1 or 2?
+    type: router
+    reads: [severity_high]
+    writes: [severity_high]
+    timeout_s: 5
+  - id: human_gate_incident_commander_ack
+    label: Incident Commander Acknowledgement (Sev1/2)
+    type: human_gate
+    reads: [incident, hypotheses, business_impact]
+    writes: [ic_acked]
+    ontology:
+      concepts_in: [infra_rca:Incident, infra_rca:Severity]
+      concepts_out: [infra_rca:IncidentState]
+    timeout_s: 30
+  - id: request_directives
+    label: Request Directives (remediation.handle_finding)
+    type: subgraph
+    tool: remediation.handle_finding
+    reads: [hypotheses, root_candidates]
+    writes: [directive_refs]
+    ontology:
+      concepts_in: [infra_rca:Hypothesis]
+      concepts_out: [infra_rca:DirectiveRef]
+    timeout_s: 30
+  - id: open_or_update_ticket
+    label: Open / Update ITSM Ticket
+    type: tool
+    tool: itsm.upsert_ticket
+    reads: [incident, directive_refs, business_impact]
+    writes: [ticket]
+    ontology:
+      concepts_in: [infra_rca:Incident]
+      concepts_out: [infra_rca:Ticket]
+    timeout_s: 15
+  - id: monitor_for_recovery
+    label: Monitor Golden Signals For Recovery
+    type: rule
+    reads: [ticket, recovered]
+    writes: [recovered]
+    ontology:
+      concepts_in: [infra_rca:RecoveryCriteria]
+      concepts_out: [infra_rca:IncidentState]
+    timeout_s: 20
+    on_error: escalate_to_manager
+  - id: escalate_to_manager
+    label: Escalate SLA Breach To Manager
+    type: tool
+    tool: notify.escalate_manager
+    reads: [incident, ticket]
+    writes: [ticket]
+    timeout_s: 15
+  - id: verify_resolution
+    label: Verify Baseline Stability (N Windows)
+    type: rule
+    reads: [recovered]
+    writes: [verification_ok]
+    ontology:
+      concepts_in: [infra_rca:RecoveryCriteria]
+      concepts_out: [infra_rca:IncidentState]
+    timeout_s: 15
+  - id: close_and_seed_post_incident
+    label: Close & Seed Post-Incident Review
+    type: rule
+    reads: [incident, hypotheses, ticket]
+    writes: [post_incident_seed]
+    ontology:
+      concepts_in: [infra_rca:Incident]
+      concepts_out: [infra_rca:PostIncidentSeed]
+    timeout_s: 15
+  - id: verify_and_audit
+    label: Verify Ontology Constraints & Hash Audit
+    type: verifier
+    reads: [post_incident_seed, data_quality, business_impact]
+    writes: [verified]
+    ontology:
+      concepts_in: [infra_rca:Incident, infra_rca:BusinessImpact]
+      concepts_out: [infra_rca:IncidentState]
+    timeout_s: 15
+edges:
+  - { from: ingest_alert_groups, to: merge_into_incident }
+  - { from: merge_into_incident, to: data_quality_check }
+  - { from: data_quality_check, to: flag_data_gap, when: state.coverage_low == true, label: coverage low }
+  - { from: data_quality_check, to: enrich_context_cmdb_graph, when: state.coverage_low != true }
+  - { from: flag_data_gap, to: enrich_context_cmdb_graph }
+  - { from: enrich_context_cmdb_graph, to: topology_root_candidates }
+  - { from: topology_root_candidates, to: change_correlation }
+  - { from: change_correlation, to: business_impact_estimation }
+  - { from: business_impact_estimation, to: rank_hypotheses }
+  - { from: rank_hypotheses, to: severity_one_or_two }
+  - { from: rank_hypotheses, to: template_hypotheses, kind: error, label: llm unavailable }
+  - { from: template_hypotheses, to: request_directives }
+  - { from: severity_one_or_two, to: human_gate_incident_commander_ack, when: state.severity_high == true, label: yes }
+  - { from: severity_one_or_two, to: request_directives, when: state.severity_high != true, label: no }
+  - { from: human_gate_incident_commander_ack, to: request_directives }
+  - { from: request_directives, to: open_or_update_ticket }
+  - { from: open_or_update_ticket, to: monitor_for_recovery }
+  - { from: monitor_for_recovery, to: verify_resolution, when: state.recovered == true, label: recovered }
+  - { from: monitor_for_recovery, to: monitor_for_recovery, kind: loop, when: state.recovered != true, label: not recovered }
+  - { from: monitor_for_recovery, to: escalate_to_manager, kind: error, label: sla_breach }
+  - { from: escalate_to_manager, to: monitor_for_recovery }
+  - { from: verify_resolution, to: close_and_seed_post_incident, when: state.verification_ok == true, label: ok }
+  - { from: verify_resolution, to: rank_hypotheses, kind: loop, when: state.verification_ok != true, label: fails }
+  - { from: close_and_seed_post_incident, to: verify_and_audit }
+  - { from: verify_and_audit, to: incident_closed }
+interrupts:
+  - node: human_gate_incident_commander_ack
+    role: Incident Commander
+    sla: PT15M
+    on_timeout: escalate_to_manager
+terminals:
+  - incident_closed
+  - needs_human
+guards:
+  max_loops:
+    monitor_for_recovery: 5
+    rank_hypotheses: 2
+  kill_switch_every_node: true
+  forbid_tools:
+    - action.execute_*
+    - infra.direct_mutate_*
+    - security.contain_*
+audit:
+  emit_on: [enter, exit, error]
+  include: [inputs_hash, outputs_hash, ontology_release_id]
+description: Part 1.1 rca.manage_incident — no node executes infrastructure changes directly.

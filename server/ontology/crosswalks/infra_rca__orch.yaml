@@ -1,0 +1,68 @@
+description: "Part E crosswalk: infra/app/db AlertGroup -> rca:Symptom, rca:Incident -> orch:Artifact(Case), release -> ChangeEvent, rca -> service.degraded"
+crosswalks:
+  - id: CW-INFRA-RCA-SYMPTOM
+    source_ns: apphealth
+    source_concept: AlertGroup
+    source_field: alert_group
+    target_ns: infra_rca
+    target_concept: Symptom
+    target_field: symptom
+    relation: closeMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Any infra/app/db agent AlertGroup maps to infra_rca:Symptom using CMDB asset IDs.
+    transform:
+      type: wrap_object
+    test_fixture:
+      input:
+        asset_id: core-sw-addis-01
+        signal: packet_loss_spike
+      expected:
+        value:
+          asset_id: core-sw-addis-01
+          signal: packet_loss_spike
+        source_ns: apphealth
+        crosswalk_id: CW-INFRA-RCA-SYMPTOM
+  - id: CW-RCA-ORCH-CASE
+    source_ns: infra_rca
+    source_concept: Incident
+    source_field: incident_id
+    target_ns: orch
+    target_concept: Artifact
+    target_field: case_ref
+    relation: closeMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Correlated infrastructure incident maps to orch:Artifact(Case) with business impact and directives.
+    transform:
+      type: prefix
+      prefix: "case:"
+    test_fixture:
+      input: INC-2026-101
+      expected: case:INC-2026-101
+  - id: CW-RCA-SERVICE-DEGRADED
+    source_ns: infra_rca
+    source_concept: BusinessImpact
+    source_field: service_degraded_signal
+    target_ns: orch
+    target_concept: Signal
+    target_field: service_degraded_signal
+    relation: relatedMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Broadcasts service.degraded / infra.incident.* to Payment Intelligence (1.8) and Transaction Monitoring (1.2).
+    transform:
+      type: wrap_object
+    test_fixture:
+      input:
+        signal: service.degraded
+        service_id: SVC-MOB
+      expected:
+        value:
+          signal: service.degraded
+          service_id: SVC-MOB
+        source_ns: infra_rca
+        crosswalk_id: CW-RCA-SERVICE-DEGRADED

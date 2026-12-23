@@ -1,0 +1,108 @@
+namespace: remediation
+constraints:
+  - id: REM-C01
+    concept: Directive
+    kind: dependency
+    severity: block
+    message_key: rem.p_sec_01_manual_only
+    description: P-SEC-01 — If Category = Security then ExecutionMode MUST equal Manual; any other value is rejected.
+    spec:
+      when_field: category
+      when_values: [Security]
+      require_field: execution_mode
+      require_values: [Manual]
+    violating_fixture:
+      category: Security
+      execution_mode: AutomatedPreapproved
+  - id: REM-C02
+    concept: AutomationGrant
+    kind: dependency
+    severity: block
+    message_key: rem.automated_r0_r1_only
+    description: P-RB-02 — AutomatedPreapproved allowed only when RiskClass is R0 or R1 with matching grant and no change freeze.
+    spec:
+      when_field: execution_mode
+      when_values: [AutomatedPreapproved]
+      require_field: risk_class
+      require_values: [R0, R1]
+    violating_fixture:
+      execution_mode: AutomatedPreapproved
+      risk_class: R2
+  - id: REM-C03
+    concept: Approval
+    kind: dependency
+    severity: block
+    message_key: rem.r2_requires_maker_checker
+    description: P-RB-02 — R2 requires distinct-role maker-checker Approval; R3 requires CAB reference and is Manual only.
+    spec:
+      when_field: risk_class
+      when_values: [R2]
+      require_field: maker_checker_distinct_role
+      require_values: [true]
+    violating_fixture:
+      risk_class: R2
+      maker_checker_distinct_role: false
+  - id: REM-C04
+    concept: Runbook
+    kind: dependency
+    severity: block
+    message_key: rem.runbook_must_be_signed_and_tested
+    description: P-RB-01 — Runbook must be signed, approved, within review date, and tested before automation.
+    spec:
+      when_field: execution_mode
+      when_values: [AutomatedPreapproved]
+      require_field: signature_valid
+      require_values: [true]
+    violating_fixture:
+      runbook_id: rb.unsigned
+      execution_mode: AutomatedPreapproved
+      signature_valid: false
+  - id: REM-C05
+    concept: ActionStep
+    kind: requires_evidence
+    severity: block
+    message_key: rem.action_step_requires_verification
+    description: Every state-changing ActionStep must declare Verification criteria and (where possible) Rollback.
+    spec:
+      field: verification_check
+    violating_fixture:
+      step_kind: ActionStep
+      verification_check: ""
+  - id: REM-C06
+    concept: Directive
+    kind: requires_evidence
+    severity: block
+    message_key: rem.directive_requires_finding_evidence
+    description: A Directive must cite finding evidence, owner, SLA, and expected effect.
+    spec:
+      field: evidence_refs
+    violating_fixture:
+      directive_id: DIR-009
+      evidence_refs: []
+  - id: REM-C07
+    concept: Directive
+    kind: negative
+    severity: block
+    message_key: rem.no_free_form_command_text
+    description: Agents may select and parameterise signed runbooks only; free-form command execution text is invalid.
+    spec:
+      field: command_source
+      forbidden_patterns:
+        - "free_form"
+        - "llm_generated_shell"
+    violating_fixture:
+      command_source: llm_generated_shell
+  - id: REM-C08
+    concept: ChangeFreezeCalendar
+    kind: dependency
+    severity: block
+    message_key: rem.no_automated_during_freeze
+    description: P-RB-03 — Automated execution is blocked during active ChangeFreezeCalendar blackout windows.
+    spec:
+      when_field: in_change_freeze
+      when_values: [true]
+      require_field: execution_mode
+      require_values: [Manual]
+    violating_fixture:
+      in_change_freeze: true
+      execution_mode: AutomatedPreapproved

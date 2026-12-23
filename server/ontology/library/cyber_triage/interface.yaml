@@ -1,0 +1,8 @@
+namespace: cyber_triage
+interfaces:
+  - direction: export
+    concept: SecurityIncident
+    handoff_field: credential_attack_summary
+    counterpart_agent: scam_intake
+    required: true
+    description: Minimal restricted summary ONLY (never raw logs) crossing to scamintake/ATO (11.5) via CW-CYBER-SCAM-CRED-ATTACK per P-DATA-01.

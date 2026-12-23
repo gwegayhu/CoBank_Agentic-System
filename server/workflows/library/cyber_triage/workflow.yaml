@@ -1,0 +1,241 @@
+workflow_id: threat.triage_stream
+agent_id: cyber_triage
+title: Threat Detection & Triage (Restricted SOC — Recommend-Only)
+version: 2
+ontology_release_ref: cyber_triage@2
+state_schema: contracts.CyberTriageState
+state_keys:
+  - raw_events
+  - sanitised_events
+  - redaction_record
+  - detections
+  - ueba_signals
+  - entity_risk
+  - enriched_context
+  - incident
+  - killchain_stage
+  - severity_confidence
+  - critical_alert
+  - page_event
+  - above_notify_threshold
+  - incident_card
+  - containment_menu
+  - analyst_decision
+  - verified
+budgets:
+  max_steps: 30
+  max_seconds: 90
+  max_tokens: 4000
+  max_cost: CONFIG
+checkpoint: file_backed_dev
+entry: ingest_security_events_ocsf
+nodes:
+  - id: ingest_security_events_ocsf
+    label: Ingest Security Events (OCSF-Aligned)
+    type: tool
+    tool: soc.ingest_ocsf_events
+    reads: [raw_events]
+    writes: [raw_events]
+    ontology:
+      concepts_in: [cyber_triage:SecurityEvent]
+      concepts_out: [cyber_triage:SecurityEvent]
+    timeout_s: 15
+  - id: sanitise_untrusted_fields
+    label: Sanitise Untrusted Fields (Strip Markup/Caps)
+    type: rule
+    reads: [raw_events]
+    writes: [sanitised_events]
+    ontology:
+      concepts_in: [cyber_triage:SecurityEvent]
+      concepts_out: [cyber_triage:SecurityEvent]
+    timeout_s: 10
+  - id: redact_secrets_pii
+    label: Redact Secrets & PII Before Enrichment
+    type: rule
+    reads: [sanitised_events]
+    writes: [sanitised_events, redaction_record]
+    ontology:
+      concepts_in: [cyber_triage:SecurityEvent]
+      concepts_out: [cyber_triage:RedactionRecord]
+    timeout_s: 10
+  - id: detection_rules_eval
+    label: Evaluate Versioned Detection Rules
+    type: rule
+    reads: [sanitised_events]
+    writes: [detections]
+    ontology:
+      concepts_in: [cyber_triage:DetectionRule]
+      concepts_out: [cyber_triage:Detection]
+    timeout_s: 15
+  - id: ueba_baseline_eval
+    label: Evaluate UEBA Entity Baselines
+    type: rule
+    reads: [sanitised_events]
+    writes: [ueba_signals]
+    ontology:
+      concepts_in: [cyber_triage:EntityBaseline]
+      concepts_out: [cyber_triage:Detection]
+    timeout_s: 15
+  - id: risk_aggregation_per_entity
+    label: Additive Risk Aggregation With Decay & Cap
+    type: rule
+    reads: [detections, ueba_signals]
+    writes: [entity_risk]
+    ontology:
+      concepts_in: [cyber_triage:Detection]
+      concepts_out: [cyber_triage:RiskScore]
+    timeout_s: 10
+  - id: enrich_asset_criticality_identity_intel
+    label: Enrich Asset Criticality, Identity & IOC Match
+    type: tool
+    tool: soc.read_cmdb_and_intel
+    reads: [entity_risk]
+    writes: [enriched_context]
+    ontology:
+      concepts_in: [cyber_triage:RiskScore]
+      concepts_out: [cyber_triage:AssetCriticality, cyber_triage:Indicator]
+    timeout_s: 15
+  - id: dedupe_group_into_incident
+    label: Dedupe & Group Into Security Incident
+    type: rule
+    reads: [detections, enriched_context]
+    writes: [incident]
+    ontology:
+      concepts_in: [cyber_triage:Detection]
+      concepts_out: [cyber_triage:SecurityIncident]
+    timeout_s: 10
+  - id: estimate_killchain_stage
+    label: Estimate Kill-Chain Stage (ATT&CK Table)
+    type: rule
+    reads: [incident]
+    writes: [killchain_stage]
+    ontology:
+      concepts_in: [cyber_triage:SecurityIncident]
+      concepts_out: [cyber_triage:AttackTactic, cyber_triage:AttackTechnique]
+    timeout_s: 10
+  - id: score_severity_confidence
+    label: Score Severity & Confidence (Transparent Formula)
+    type: rule
+    reads: [incident, killchain_stage, enriched_context]
+    writes: [severity_confidence, above_notify_threshold, critical_alert]
+    ontology:
+      concepts_in: [cyber_triage:SecurityIncident]
+      concepts_out: [cyber_triage:Severity, cyber_triage:Confidence]
+    timeout_s: 10
+    on_error: page_oncall_soc_out_of_band
+  - id: page_oncall_soc_out_of_band
+    label: Out-of-Band Page On-Call SOC (SMS/Voice)
+    type: tool
+    tool: notify.page_soc_out_of_band
+    reads: [incident, severity_confidence]
+    writes: [page_event]
+    ontology:
+      concepts_in: [cyber_triage:SecurityIncident]
+      concepts_out: [cyber_triage:PageEvent]
+    timeout_s: 10
+  - id: above_notify_threshold
+    label: Above Notify Threshold?
+    type: router
+    reads: [above_notify_threshold]
+    writes: [above_notify_threshold]
+    timeout_s: 5
+  - id: hold_in_watchlist
+    label: Hold In SOC Watchlist (Restricted)
+    type: rule
+    reads: [incident]
+    writes: [analyst_decision]
+    ontology:
+      concepts_in: [cyber_triage:SecurityIncident]
+      concepts_out: [cyber_triage:SecurityIncident]
+    timeout_s: 10
+  - id: build_incident_card
+    label: Build Incident Card (Evidence Only, Redacted)
+    type: llm
+    reads: [incident, redaction_record, severity_confidence, killchain_stage]
+    writes: [incident_card]
+    ontology:
+      concepts_in: [cyber_triage:RedactionRecord, cyber_triage:SecurityIncident]
+      concepts_out: [cyber_triage:SecurityIncident]
+    timeout_s: 25
+  - id: request_ir_advisor_menu
+    label: Build Analyst-Manual Containment Option Menu
+    type: subgraph
+    tool: soc.build_advisory_option_menu
+    reads: [incident_card]
+    writes: [containment_menu]
+    ontology:
+      concepts_in: [cyber_triage:SecurityIncident]
+      concepts_out: [cyber_triage:ContainmentOption]
+    timeout_s: 15
+  - id: human_gate_soc_analyst
+    label: SOC Analyst Human Gate (Accept/Reject/Escalate)
+    type: human_gate
+    reads: [incident_card, containment_menu]
+    writes: [analyst_decision]
+    ontology:
+      concepts_in: [cyber_triage:ContainmentOption]
+      concepts_out: [cyber_triage:AnalystDecision]
+    timeout_s: 30
+  - id: record_decision_and_feedback
+    label: Record Analyst Decision & Rule Feedback
+    type: rule
+    reads: [analyst_decision]
+    writes: [analyst_decision]
+    ontology:
+      concepts_in: [cyber_triage:AnalystDecision]
+      concepts_out: [cyber_triage:AnalystDecision]
+    timeout_s: 10
+  - id: verify_and_audit
+    label: Verify P-SEC-01 (analystManual Only) & Audit
+    type: verifier
+    reads: [analyst_decision, redaction_record, containment_menu]
+    writes: [verified]
+    ontology:
+      concepts_in: [cyber_triage:ContainmentOption, cyber_triage:RedactionRecord]
+      concepts_out: [cyber_triage:AnalystDecision]
+    timeout_s: 15
+edges:
+  - { from: ingest_security_events_ocsf, to: sanitise_untrusted_fields }
+  - { from: sanitise_untrusted_fields, to: redact_secrets_pii }
+  - { from: redact_secrets_pii, to: detection_rules_eval }
+  - { from: redact_secrets_pii, to: ueba_baseline_eval }
+  - { from: detection_rules_eval, to: risk_aggregation_per_entity }
+  - { from: ueba_baseline_eval, to: risk_aggregation_per_entity }
+  - { from: risk_aggregation_per_entity, to: enrich_asset_criticality_identity_intel }
+  - { from: enrich_asset_criticality_identity_intel, to: dedupe_group_into_incident }
+  - { from: dedupe_group_into_incident, to: estimate_killchain_stage }
+  - { from: estimate_killchain_stage, to: score_severity_confidence }
+  - { from: score_severity_confidence, to: above_notify_threshold }
+  - { from: score_severity_confidence, to: page_oncall_soc_out_of_band, kind: error, label: critical }
+  - { from: page_oncall_soc_out_of_band, to: build_incident_card }
+  - { from: above_notify_threshold, to: hold_in_watchlist, when: state.above_notify_threshold != true, label: no }
+  - { from: above_notify_threshold, to: build_incident_card, when: state.above_notify_threshold == true, label: yes }
+  - { from: hold_in_watchlist, to: verify_and_audit }
+  - { from: build_incident_card, to: request_ir_advisor_menu }
+  - { from: request_ir_advisor_menu, to: human_gate_soc_analyst }
+  - { from: human_gate_soc_analyst, to: record_decision_and_feedback }
+  - { from: record_decision_and_feedback, to: verify_and_audit }
+  - { from: verify_and_audit, to: analyst_decision_recorded }
+interrupts:
+  - node: human_gate_soc_analyst
+    role: SOC Analyst / Lead
+    sla: PT15M
+    on_timeout: page_oncall_soc_out_of_band
+terminals:
+  - analyst_decision_recorded
+  - needs_human
+guards:
+  max_loops: {}
+  kill_switch_every_node: true
+  forbid_tools:
+    - action.execute_*
+    - firewall.*
+    - edr.*
+    - iam.disable_*
+    - iam.revoke_*
+    - security.contain_*
+    - network.isolate_*
+audit:
+  emit_on: [enter, exit, error]
+  include: [inputs_hash, outputs_hash, ontology_release_id]
+description: Part 3.1 threat.triage_stream — ZERO action-executing nodes; terminal is analyst_decision_recorded (P-SEC-01).

@@ -1,0 +1,310 @@
+meta:
+  prefix: remediation
+  agent_id: execution_service
+  title: Remediation & Runbook Ontology (Shared Governance)
+  base_iri: https://agenticbank.alta.et/ont/remediation#
+  owner: Head of Infrastructure & SRE
+  technical_owner: Platform Execution Service
+  status: active
+  version: 1
+  description: "Part 6 (remediation): Shared runbook, step hierarchy, risk classes (R0-R3), Category (including Security -> Manual only per P-SEC-01), ExecutionMode, AutomationGrant, signed Directive, maker-checker Approval, Verification, Rollback, and ChangeFreezeCalendar."
+concepts:
+  - local_name: Runbook
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Reusable, versioned, signed, approved, and tested operational procedure; agents select and parameterise only.
+    not_confused_with:
+      - concept: Directive
+        note: Runbook is the reusable procedure template; Directive is one evidence-linked instance for a finding.
+  - local_name: RunbookStep
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Individual step belonging to a Runbook.
+  - local_name: DiagnosticStep
+    kind: class
+    parent: RunbookStep
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Read-only diagnostic step causing no state mutation (P-DB-01/R0).
+    not_confused_with:
+      - concept: ActionStep
+        note: DiagnosticStep is read-only; ActionStep changes target system state.
+  - local_name: GuidanceStep
+    kind: class
+    parent: RunbookStep
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Human-executed advisory instruction (mandatory for Security and R3).
+  - local_name: ActionStep
+    kind: class
+    parent: RunbookStep
+    status: active
+    valid_from: 2026-12-23
+    definition_en: State-changing step requiring Verification and (where possible) Rollback.
+    not_confused_with:
+      - concept: DiagnosticStep
+        note: ActionStep mutates state and triggers risk/grant/approval checks.
+  - local_name: RiskClass
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Highest risk tier across all steps in a Directive (R0 lowest to R3 highest).
+  - local_name: R0
+    kind: enum_value
+    enum_group: RiskClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Read-only diagnostic or log collection step.
+  - local_name: R1
+    kind: enum_value
+    enum_group: RiskClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Low-risk reversible action eligible for AutomatedPreapproved with matching AutomationGrant.
+  - local_name: R2
+    kind: enum_value
+    enum_group: RiskClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Moderate-risk state change requiring maker-checker Approval by a different role.
+  - local_name: R3
+    kind: enum_value
+    enum_group: RiskClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: High-risk change requiring CAB reference; guided manual execution only.
+  - local_name: Category
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Operational domain category driving policy gates (Security => Manual only).
+  - local_name: Infrastructure
+    kind: enum_value
+    enum_group: Category
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Server, VM, cluster, power, or facility runbook category.
+  - local_name: Application
+    kind: enum_value
+    enum_group: Category
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Microservice, gateway, or channel runtime category.
+  - local_name: Database
+    kind: enum_value
+    enum_group: Category
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Database diagnostic or DBA-guided category (P-DB-01).
+  - local_name: Network
+    kind: enum_value
+    enum_group: Category
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Switch, router, load-balancer, or ISP circuit category.
+  - local_name: AtmPos
+    kind: enum_value
+    enum_group: Category
+    status: active
+    valid_from: 2026-12-23
+    definition_en: ATM/POS self-service category (P-ATM-01 allow-list only).
+  - local_name: Security
+    kind: enum_value
+    enum_group: Category
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Security containment category — STRICTLY Manual only (P-SEC-01).
+  - local_name: ExecutionMode
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Permitted execution pathway for a Directive.
+  - local_name: Manual
+    kind: enum_value
+    enum_group: ExecutionMode
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Human-only execution of guided steps; mandatory for Security and R3.
+  - local_name: Assisted
+    kind: enum_value
+    enum_group: ExecutionMode
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Human executes with tool-prepared parameters (forbidden for Security per P-SEC-01).
+  - local_name: AutomatedPreapproved
+    kind: enum_value
+    enum_group: ExecutionMode
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Scoped execution service pathway allowed ONLY for R0/R1 with grant, preconditions, no freeze, and blast limit.
+  - local_name: AutomationGrant
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Time-bounded authorization permitting AutomatedPreapproved execution for a specific Runbook and blast cap.
+  - local_name: Directive
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Signed, evidence-linked instantiation of a Runbook with owner, SLA, and expected effect.
+    not_confused_with:
+      - concept: Runbook
+        note: Directive is a single execution request instance referencing evidence and parameters.
+  - local_name: Precondition
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Guard check evaluated before execution proceeds.
+  - local_name: Verification
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Post-execution check confirming desired state before closing a Directive.
+  - local_name: Rollback
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Compensating recovery procedure executed if Verification fails.
+  - local_name: BlastRadius
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Count and tier of assets impacted by a Directive (checked against grant limit per P-RB-04).
+  - local_name: Approval
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Maker-checker approval by a role distinct from requester required for R2 Directives.
+  - local_name: ExecutionRun
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Separate execution-service run record carrying hash-chained audit trail.
+  - local_name: ChangeFreezeCalendar
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Configured blackout windows during which automated execution is blocked (P-RB-03).
+  - local_name: Ticket
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Change/incident ticket reference tracking approvals and manual outcomes.
+  - local_name: Effectiveness
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Historical runbook success rate, rollback rate, and mean time-to-restore metrics.
+  - local_name: PolicyDecision
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Deterministic decision emitted by P-SEC-01, P-RB-01..04, P-ATM-01, P-DB-01, and change-freeze checks.
+  - local_name: Trigger
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Ontology-bound trigger rule selecting candidate Runbooks for an incoming Finding.
+  # Object properties
+  - local_name: hasStep
+    kind: object_property
+    domain: Runbook
+    range: RunbookStep
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Composition link from Runbook to ordered RunbookSteps.
+  - local_name: instantiatesRunbook
+    kind: object_property
+    domain: Directive
+    range: Runbook
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Directive instantiates a signed approved Runbook.
+  - local_name: requiresApproval
+    kind: object_property
+    domain: Directive
+    range: Approval
+    status: active
+    valid_from: 2026-12-23
+    definition_en: R2 Directive requires distinct-role maker-checker Approval.
+  - local_name: permitsRunbook
+    kind: object_property
+    domain: AutomationGrant
+    range: Runbook
+    status: active
+    valid_from: 2026-12-23
+    definition_en: AutomationGrant authorizes pre-approved execution for a Runbook.
+  - local_name: executesDirective
+    kind: object_property
+    domain: ExecutionRun
+    range: Directive
+    status: active
+    valid_from: 2026-12-23
+    definition_en: ExecutionRun records execution of a signed Directive.
+  - local_name: verifiedBy
+    kind: object_property
+    domain: ExecutionRun
+    range: Verification
+    status: active
+    valid_from: 2026-12-23
+    definition_en: ExecutionRun must attach Verification outcome.
+  # Datatype properties
+  - local_name: signatureValid
+    kind: data_property
+    domain: Runbook
+    range: xsd:boolean
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Cryptographic signature verification flag for Runbook integrity (P-RB-01).
+  - local_name: maxBlastRadius
+    kind: data_property
+    domain: AutomationGrant
+    range: xsd:integer
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Maximum number of assets permitted per automated execution run (P-RB-04).
+edges:
+  - subject: Runbook
+    predicate: hasStep
+    object: RunbookStep
+    provenance: pilot-spec-part-6
+  - subject: Directive
+    predicate: instantiatesRunbook
+    object: Runbook
+    provenance: pilot-spec-part-6
+  - subject: Directive
+    predicate: requiresApproval
+    object: Approval
+    provenance: pilot-spec-part-6
+  - subject: AutomationGrant
+    predicate: permitsRunbook
+    object: Runbook
+    provenance: pilot-spec-part-6
+  - subject: ExecutionRun
+    predicate: executesDirective
+    object: Directive
+    provenance: pilot-spec-part-6
+  - subject: ExecutionRun
+    predicate: verifiedBy
+    object: Verification
+    provenance: pilot-spec-part-6

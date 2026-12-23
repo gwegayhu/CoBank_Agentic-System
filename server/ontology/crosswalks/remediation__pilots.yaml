@@ -1,0 +1,35 @@
+description: "Part 6 crosswalk: apphealth/dbhealth/infra_rca -> remediation Trigger, remediation Directive -> orch"
+crosswalks:
+  - id: CW-APP-TO-REMEDIATION-TRIGGER
+    source_ns: apphealth
+    source_concept: Finding
+    source_field: runbook_trigger_class
+    target_ns: remediation
+    target_concept: Trigger
+    target_field: runbook_trigger_class
+    relation: exactMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Maps corroborated Finding trigger class into remediation:Trigger; Security category forced Manual (P-SEC-01).
+    test_fixture:
+      input: slo_burn_fast
+      expected: slo_burn_fast
+  - id: CW-REMEDIATION-TO-ORCH-DIRECTIVE
+    source_ns: remediation
+    source_concept: Directive
+    source_field: directive_id
+    target_ns: orch
+    target_concept: ExecutionRecord
+    target_field: directive_ref
+    relation: closeMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Returns signed remediation Directive reference back to requesting incident workflow.
+    transform:
+      type: prefix
+      prefix: "dir:"
+    test_fixture:
+      input: DIR-2026-401
+      expected: dir:DIR-2026-401

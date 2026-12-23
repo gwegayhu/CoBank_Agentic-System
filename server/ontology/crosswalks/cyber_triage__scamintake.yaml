@@ -1,0 +1,28 @@
+description: "Part E crosswalk: cyber_triage (restricted) -> scamintake/ATO (11.5) minimal summary only, no raw logs"
+crosswalks:
+  - id: CW-CYBER-SCAM-CRED-ATTACK
+    source_ns: cyber_triage
+    source_concept: SecurityIncident
+    source_field: credential_attack_summary
+    target_ns: scamintake
+    target_concept: Handoff
+    target_field: cyber_credential_signal
+    relation: relatedMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Crosses classification boundary (restricted -> confidential) with minimal summary indicators ONLY — never raw logs. Requires approval rule per P-DATA-01.
+    transform:
+      type: wrap_object
+    test_fixture:
+      input:
+        signal: cyber.credential_attack
+        mitre_proposed: T1110.003
+        raw_logs_included: false
+      expected:
+        value:
+          signal: cyber.credential_attack
+          mitre_proposed: T1110.003
+          raw_logs_included: false
+        source_ns: cyber_triage
+        crosswalk_id: CW-CYBER-SCAM-CRED-ATTACK

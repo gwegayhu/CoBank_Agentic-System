@@ -1,0 +1,39 @@
+namespace: dbhealth
+labels:
+  - { concept: DatabaseInstance, lang: en, script: Latn, label_type: pref, text: Database Instance, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: PrimaryInstance, lang: en, script: Latn, label_type: pref, text: Primary Instance, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: ReplicaInstance, lang: en, script: Latn, label_type: pref, text: Replica Instance, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Engine, lang: en, script: Latn, label_type: pref, text: Database Engine, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Session, lang: en, script: Latn, label_type: pref, text: Database Session, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: WaitEvent, lang: en, script: Latn, label_type: pref, text: Wait Event Class, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: IO, lang: en, script: Latn, label_type: pref, text: I/O Wait, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Lock, lang: en, script: Latn, label_type: pref, text: Lock Wait, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: CPU, lang: en, script: Latn, label_type: pref, text: CPU Wait, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Network, lang: en, script: Latn, label_type: pref, text: Network Wait, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Commit, lang: en, script: Latn, label_type: pref, text: Commit Wait, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Other, lang: en, script: Latn, label_type: pref, text: Other Wait, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: WaitEventProfile, lang: en, script: Latn, label_type: pref, text: Wait Event Profile, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: LockChain, lang: en, script: Latn, label_type: pref, text: Lock Chain, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: BlockingChain, lang: en, script: Latn, label_type: pref, text: Blocking Chain, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Query, lang: en, script: Latn, label_type: pref, text: Masked Query Fingerprint, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Plan, lang: en, script: Latn, label_type: pref, text: Execution Plan, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: PlanRegression, lang: en, script: Latn, label_type: pref, text: Plan Regression, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: StorageObject, lang: en, script: Latn, label_type: pref, text: Storage Object, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: TablespaceForecast, lang: en, script: Latn, label_type: pref, text: Tablespace Forecast, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: CapacityForecast, lang: en, script: Latn, label_type: pref, text: Capacity Forecast, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Backup, lang: en, script: Latn, label_type: pref, text: Backup, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: RestoreTest, lang: en, script: Latn, label_type: pref, text: Restore Test, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: ReplicationLink, lang: en, script: Latn, label_type: pref, text: Replication Link, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: LagMeasure, lang: en, script: Latn, label_type: pref, text: Lag Measure, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: ConnectionPool, lang: en, script: Latn, label_type: pref, text: Connection Pool, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: DeadlockEvent, lang: en, script: Latn, label_type: pref, text: Deadlock Event, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: Finding, lang: en, script: Latn, label_type: pref, text: Database Finding, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: DiagnosticCommand, lang: en, script: Latn, label_type: pref, text: Diagnostic Command, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: AdapterQuery, lang: en, script: Latn, label_type: pref, text: Allow-Listed Adapter Query, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: RPO, lang: en, script: Latn, label_type: pref, text: Recovery Point Objective, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: RTO, lang: en, script: Latn, label_type: pref, text: Recovery Time Objective, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  - { concept: BatchOverrun, lang: en, script: Latn, label_type: pref, text: Batch Overrun, review_status: approved, reviewer: Database Reliability, reviewed_on: "2026-12-23" }
+  # Staff-facing Ethiopian draft labels
+  - { concept: Backup, lang: am, script: Ethi, label_type: pref, text: የዳታቤዝ መጠባበቂያ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: RestoreTest, lang: am, script: Ethi, label_type: pref, text: የመመለሻ ሙከራ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: Backup, lang: om, script: Latn, label_type: pref, text: Kuusaa Eeggannoo Kuusdeetaa, review_status: machine_draft, reviewer: null, reviewed_on: null }

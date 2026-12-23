@@ -1,0 +1,38 @@
+namespace: atmfleet
+standards:
+  - concept: HostDeclineSurge
+    standard: ISO8583
+    ref_id: ISO-8583-DE39
+    standard_version: "PROPOSED"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ISO 8583 response/decline code concepts for distinguishing host declines from device faults.
+  - concept: TamperIndicator
+    standard: PCI-DSS
+    ref_id: PCI-PIN-Tamper
+    standard_version: "PROPOSED"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED PCI device-security anchor for restricted recommend-only tamper indicators.
+  - concept: CashLevel
+    standard: ISO4217
+    ref_id: ETB
+    standard_version: "2015"
+    match_type: exactMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ISO 4217 currency code anchor (ETB denominations & cassette configs).
+  - concept: ATMDevice
+    standard: NDC-XFS
+    ref_id: Terminal-Mgmt-Neutral
+    standard_version: "PROPOSED"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED vendor-neutral terminal-management concept anchor; vendor names added only after confirmation.

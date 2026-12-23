@@ -1,0 +1,104 @@
+namespace: infra_rca
+constraints:
+  - id: RCA-C01
+    concept: RootCandidate
+    kind: requires_evidence
+    severity: block
+    message_key: rca.root_candidate_requires_path
+    description: RootCandidate must declare a dependency_path (>=1 hop) to at least one Symptom asset; otherwise it is only a co-occurring asset.
+    spec:
+      field: dependency_path
+    violating_fixture:
+      asset_id: co-occurring-host-01
+      dependency_path: []
+  - id: RCA-C02
+    concept: BusinessImpact
+    kind: dependency
+    severity: block
+    message_key: rca.impact_requires_source
+    description: BusinessImpact values require an authoritative impact_source and method; unknown impact must never be estimated by the LLM.
+    spec:
+      when_field: impact_status
+      when_values: [measured]
+      require_field: impact_source
+    violating_fixture:
+      impact_status: measured
+      impacted_value: 2500000
+      impact_source: null
+  - id: RCA-C03
+    concept: Hypothesis
+    kind: cardinality
+    severity: block
+    message_key: rca.hypothesis_requires_evidence
+    description: Every Hypothesis must cite at least one Evidence item; alternatives are retained.
+    spec:
+      field: evidence_ids
+      min: 1
+    violating_fixture:
+      hypothesis_id: HYP-01
+      evidence_ids: []
+  - id: RCA-C04
+    concept: IncidentState
+    kind: state_transition
+    severity: block
+    message_key: rca.invalid_incident_transition
+    description: Incident lifecycle transitions must follow Detected->Triaged->Mitigating->Monitoring->Resolved->Closed; Sev1/2 cannot skip Monitoring.
+    spec:
+      allowed:
+        Detected: [Triaged]
+        Triaged: [Mitigating]
+        Mitigating: [Monitoring]
+        Monitoring: [Resolved, Mitigating]
+        Resolved: [Closed, Monitoring]
+        Closed: []
+      terminals: [Closed]
+    violating_fixture:
+      from_state: Mitigating
+      to_state: Closed
+  - id: RCA-C05
+    concept: Incident
+    kind: range_order
+    severity: block
+    message_key: rca.onset_after_detection
+    description: onsetAt epoch timestamp must be less than or equal to detectedAt so MTTD is non-negative.
+    spec:
+      ordered_fields: [onset_at_ms, detected_at_ms]
+    violating_fixture:
+      onset_at_ms: 1735000900000
+      detected_at_ms: 1735000100000
+  - id: RCA-C06
+    concept: ChangeEvent
+    kind: requires_evidence
+    severity: block
+    message_key: rca.change_requires_lookback
+    description: Change correlation requires an explicit lookback_minutes window and confidence (correlation is not causation).
+    spec:
+      field: lookback_minutes
+    violating_fixture:
+      change_id: CHG-99
+      confidence: 0.72
+      lookback_minutes: 0
+  - id: RCA-C07
+    concept: DataQuality
+    kind: dependency
+    severity: warn
+    message_key: rca.low_coverage_partial
+    description: Telemetry coverage below threshold must be flagged partial so severity is not silently inflated or dismissed.
+    spec:
+      when_field: coverage_gap
+      when_values: [true]
+      require_field: data_quality
+      require_values: [partial]
+  - id: RCA-C08
+    concept: BusinessImpact
+    kind: negative
+    severity: block
+    message_key: rca.no_llm_estimated_impact
+    description: BusinessImpact narratives must not present LLM-estimated monetary losses as measured facts.
+    spec:
+      field: impact_method
+      forbidden_patterns:
+        - "llm_estimate"
+        - "guessed_by_ai"
+    violating_fixture:
+      impact_method: llm_estimate_approx

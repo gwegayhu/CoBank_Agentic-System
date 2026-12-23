@@ -163,11 +163,19 @@ export async function extractTextFromUploadedFile(params: {
   fileType: KnowledgeDocument['fileType'];
   fileSizeBytes: number;
 }> {
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
   const cleanBase64 = params.base64Data.includes(',')
     ? params.base64Data.split(',').pop() || ''
     : params.base64Data;
   const buffer = Buffer.from(cleanBase64, 'base64');
   const fileSizeBytes = buffer.byteLength;
+  if (fileSizeBytes === 0) {
+    throw new Error('The uploaded file is empty.');
+  }
+  if (fileSizeBytes > MAX_UPLOAD_BYTES) {
+    throw new Error('File size exceeds the 10 MB upload limit.');
+  }
   const lowerName = params.fileName.toLowerCase();
   const mime = (params.mimeType || '').toLowerCase();
 
@@ -219,7 +227,7 @@ export async function extractTextFromUploadedFile(params: {
  */
 export async function indexDocumentVectors(
   doc: KnowledgeDocument,
-  options?: { allowRemoteEmbedding?: boolean }
+  options?: { allowRemoteEmbedding?: boolean; chunkSize?: number; chunkOverlap?: number }
 ): Promise<{
   chunkCount: number;
   vectorDim: number;
@@ -230,7 +238,13 @@ export async function indexDocumentVectors(
   // Remove previous chunks for this docId
   store.chunks = store.chunks.filter((c) => c.docId !== doc.id);
 
-  const rawChunks = chunkDocumentText(doc.content);
+  const safeChunkSize = Math.min(2000, Math.max(200, Math.round(options?.chunkSize ?? 650)));
+  const safeOverlap = Math.min(
+    Math.floor(safeChunkSize * 0.45),
+    Math.max(0, Math.round(options?.chunkOverlap ?? 110))
+  );
+
+  const rawChunks = chunkDocumentText(doc.content, safeChunkSize, safeOverlap);
   const { vectors, model, dims } = await embedTexts(
     rawChunks.map((t) => `${doc.title} (${doc.category}, ${doc.department}): ${t}`),
     options?.allowRemoteEmbedding ?? true
@@ -305,7 +319,10 @@ export async function ensureAllDocumentsIndexed(db: PlatformSnapshot): Promise<b
   return changed;
 }
 
-export async function reindexAllDocuments(db: PlatformSnapshot): Promise<{
+export async function reindexAllDocuments(
+  db: PlatformSnapshot,
+  options?: { chunkSize?: number; chunkOverlap?: number }
+): Promise<{
   totalDocs: number;
   totalChunks: number;
   embeddingModel: string;
@@ -316,7 +333,11 @@ export async function reindexAllDocuments(db: PlatformSnapshot): Promise<{
   let lastDim = 256;
 
   for (const doc of db.documents) {
-    const result = await indexDocumentVectors(doc, { allowRemoteEmbedding: true });
+    const result = await indexDocumentVectors(doc, {
+      allowRemoteEmbedding: true,
+      chunkSize: options?.chunkSize,
+      chunkOverlap: options?.chunkOverlap,
+    });
     doc.chunkCount = result.chunkCount;
     doc.vectorDim = result.vectorDim;
     doc.embeddingModel = result.embeddingModel;

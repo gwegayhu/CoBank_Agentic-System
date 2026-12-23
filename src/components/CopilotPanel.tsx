@@ -193,7 +193,7 @@ export function CopilotPanel({
       <div className="px-3.5 py-2 bg-[#F5F3FF] border-b border-[#E9D5FF]/70 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[#4C1D95] shrink-0">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <Database className="w-3 h-3 shrink-0" />
-          Grounded strictly in portal data &amp; uploaded Knowledge Intelligence documents
+          Grounded strictly in portal data &amp; uploaded Knowledge Base documents
         </span>
         {mode === 'full' && (
           <PdfActionBar compact getReportInput={buildFullConversationReport} />

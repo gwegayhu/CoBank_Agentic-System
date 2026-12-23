@@ -1,0 +1,80 @@
+namespace: apphealth
+competency_questions:
+  - id: APP-CQ-01
+    text: Which four GoldenSignals are tracked via OTel/APM?
+    query_spec:
+      type: enum_members
+      enum_group: GoldenSignal
+    expected:
+      min_count: 4
+      contains: [Latency, Traffic, Errors, Saturation]
+  - id: APP-CQ-02
+    text: What closed FailureClass values classify application degradations?
+    query_spec:
+      type: enum_members
+      enum_group: FailureClass
+    expected:
+      min_count: 9
+      contains: [CodeDefect, ConfigError, DependencyFailure, CapacitySaturation, CertificateOrCredential, DataIssue, InfrastructureFault, ExternalPartner, Unknown]
+  - id: APP-CQ-03
+    text: Does a blocking constraint guard SyntheticProbe test identities and fraud exclusion?
+    query_spec:
+      type: has_constraint
+      concept: SyntheticProbe
+      constraint_kind: dependency
+    expected:
+      min_count: 1
+  - id: APP-CQ-04
+    text: Does a blocking constraint require corroboration on findings above Sev3?
+    query_spec:
+      type: has_constraint
+      concept: Corroboration
+      constraint_kind: dependency
+    expected:
+      min_count: 1
+  - id: APP-CQ-05
+    text: Are SLI and SLO distinguished via an ambiguity guard?
+    query_spec:
+      type: ambiguity_pair
+      concept: SLI
+      pair_with: SLO
+    expected:
+      ok: true
+  - id: APP-CQ-06
+    text: Does apphealth export AlertGroup to infra_rca?
+    query_spec:
+      type: has_interface
+      direction: export
+      handoff_field: alert_group
+    expected:
+      min_count: 1
+  - id: APP-CQ-07
+    text: Does apphealth export Finding triggers to remediation?
+    query_spec:
+      type: has_interface
+      direction: export
+      handoff_field: runbook_trigger_class
+    expected:
+      min_count: 1
+  - id: APP-CQ-08
+    text: Are PROPOSED OTel/SRE/ITIL/ISO 8583 anchors attached?
+    query_spec:
+      type: has_standard_ref
+    expected:
+      min_count: 3
+  - id: APP-CQ-09
+    text: Are draft local-language staff labels present (Amharic)?
+    query_spec:
+      type: has_label_lang
+      lang: am
+    expected:
+      min_count: 2
+  - id: APP-CQ-10
+    text: Does SyntheticProbe link to Journey via exercisesJourney?
+    query_spec:
+      type: has_edge
+      concept: SyntheticProbe
+      predicate: exercisesJourney
+      object: Journey
+    expected:
+      min_count: 1

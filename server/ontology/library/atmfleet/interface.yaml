@@ -1,0 +1,14 @@
+namespace: atmfleet
+interfaces:
+  - direction: export
+    concept: ATMDevice
+    handoff_field: cash_level_etb
+    counterpart_agent: liquidity_forecasting
+    required: true
+    description: Exports ETB cassette cash balances and low-cash alerts to Cash Flow (7.3) via CW-ATM-LIQ-CASH.
+  - direction: export
+    concept: FleetCluster
+    handoff_field: branch_location_id
+    counterpart_agent: orchestrator
+    required: true
+    description: Exports regional ATM/POS cluster and recommend-only tamper signals to Branch Operations (1.7) via CW-ATM-BRANCH-CLUSTER.

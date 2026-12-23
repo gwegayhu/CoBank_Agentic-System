@@ -1,0 +1,70 @@
+namespace: infra_rca
+labels:
+  - { concept: TelemetryRecord, lang: en, script: Latn, label_type: pref, text: Telemetry Record, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: CollectorSource, lang: en, script: Latn, label_type: pref, text: Collector Source, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: DataQuality, lang: en, script: Latn, label_type: pref, text: Data Quality, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Incident, lang: en, script: Latn, label_type: pref, text: Incident, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: IncidentState, lang: en, script: Latn, label_type: pref, text: Incident State, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Detected, lang: en, script: Latn, label_type: pref, text: Detected, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Triaged, lang: en, script: Latn, label_type: pref, text: Triaged, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Mitigating, lang: en, script: Latn, label_type: pref, text: Mitigating, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Monitoring, lang: en, script: Latn, label_type: pref, text: Monitoring, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Resolved, lang: en, script: Latn, label_type: pref, text: Resolved, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Closed, lang: en, script: Latn, label_type: pref, text: Closed, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Severity, lang: en, script: Latn, label_type: pref, text: Severity, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Sev1, lang: en, script: Latn, label_type: pref, text: Sev1 Critical, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Sev2, lang: en, script: Latn, label_type: pref, text: Sev2 Major, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Sev3, lang: en, script: Latn, label_type: pref, text: Sev3 Moderate, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Sev4, lang: en, script: Latn, label_type: pref, text: Sev4 Low, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: AlertGroup, lang: en, script: Latn, label_type: pref, text: Alert Group, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Alert, lang: en, script: Latn, label_type: pref, text: Alert, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Symptom, lang: en, script: Latn, label_type: pref, text: Symptom, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: RootCandidate, lang: en, script: Latn, label_type: pref, text: Root Candidate, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Hypothesis, lang: en, script: Latn, label_type: pref, text: Hypothesis, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Evidence, lang: en, script: Latn, label_type: pref, text: Evidence, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: TimelineEntry, lang: en, script: Latn, label_type: pref, text: Timeline Entry, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Asset, lang: en, script: Latn, label_type: pref, text: Asset, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Server, lang: en, script: Latn, label_type: pref, text: Server, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: VirtualMachine, lang: en, script: Latn, label_type: pref, text: Virtual Machine, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Container, lang: en, script: Latn, label_type: pref, text: Container, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: GPUNode, lang: en, script: Latn, label_type: pref, text: GPU Node, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: NetworkSwitch, lang: en, script: Latn, label_type: pref, text: Network Switch, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Router, lang: en, script: Latn, label_type: pref, text: Router, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Firewall, lang: en, script: Latn, label_type: pref, text: Firewall, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: LoadBalancer, lang: en, script: Latn, label_type: pref, text: Load Balancer, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Link, lang: en, script: Latn, label_type: pref, text: Network Link, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Storage, lang: en, script: Latn, label_type: pref, text: Storage, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: DatabaseInstance, lang: en, script: Latn, label_type: pref, text: Database Instance, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Application, lang: en, script: Latn, label_type: pref, text: Application, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Interface, lang: en, script: Latn, label_type: pref, text: Interface, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: ATM, lang: en, script: Latn, label_type: pref, text: ATM, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: POSTerminal, lang: en, script: Latn, label_type: pref, text: POS Terminal, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Site, lang: en, script: Latn, label_type: pref, text: Site, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: DataCentre, lang: en, script: Latn, label_type: pref, text: Data Centre, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: PowerSystem, lang: en, script: Latn, label_type: pref, text: Power System, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: BusinessService, lang: en, script: Latn, label_type: pref, text: Business Service, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Dependency, lang: en, script: Latn, label_type: pref, text: Dependency, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: runsOn, lang: en, script: Latn, label_type: pref, text: Runs On, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: dependsOn, lang: en, script: Latn, label_type: pref, text: Depends On, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: connectedTo, lang: en, script: Latn, label_type: pref, text: Connected To, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: hostedAt, lang: en, script: Latn, label_type: pref, text: Hosted At, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: replicatesTo, lang: en, script: Latn, label_type: pref, text: Replicates To, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: routesVia, lang: en, script: Latn, label_type: pref, text: Routes Via, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: supports, lang: en, script: Latn, label_type: pref, text: Supports, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: BlastRadius, lang: en, script: Latn, label_type: pref, text: Blast Radius, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: BusinessImpact, lang: en, script: Latn, label_type: pref, text: Business Impact, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: ChangeEvent, lang: en, script: Latn, label_type: pref, text: Change Event, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Ticket, lang: en, script: Latn, label_type: pref, text: Ticket, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: RecoveryCriteria, lang: en, script: Latn, label_type: pref, text: Recovery Criteria, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: PostIncidentSeed, lang: en, script: Latn, label_type: pref, text: Post-Incident Seed, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: ActionDirective, lang: en, script: Latn, label_type: pref, text: Action Directive, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: DirectiveRef, lang: en, script: Latn, label_type: pref, text: Directive Reference, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  # Staff-facing Ethiopian local-language drafts (pending native SME review)
+  - { concept: Incident, lang: am, script: Ethi, label_type: pref, text: የአገልግሎት ችግር (ክስተት), review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: RootCandidate, lang: am, script: Ethi, label_type: pref, text: ዋና ምክንያት ግምት, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: BusinessImpact, lang: am, script: Ethi, label_type: pref, text: የቢዝነስ ተፅዕኖ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: DataQuality, lang: am, script: Ethi, label_type: pref, text: የመረጃ ጥራት, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: Incident, lang: om, script: Latn, label_type: pref, text: Mudannoo Tajaajilaa, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: RootCandidate, lang: om, script: Latn, label_type: pref, text: Sababa Bu'uuraa Tilmaamame, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: Incident, lang: ti, script: Ethi, label_type: pref, text: ናይ ኣገልግሎት ጸገም, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: Incident, lang: so, script: Latn, label_type: pref, text: Dhacdo Adeeg, review_status: machine_draft, reviewer: null, reviewed_on: null }

@@ -1,0 +1,75 @@
+namespace: remediation
+competency_questions:
+  - id: REM-CQ-01
+    text: Which RunbookStep subclasses separate read-only diagnostics from state-changing actions?
+    query_spec:
+      type: subclasses_of
+      concept: RunbookStep
+    expected:
+      contains: [DiagnosticStep, GuidanceStep, ActionStep]
+  - id: REM-CQ-02
+    text: What RiskClass tiers govern remediation automation?
+    query_spec:
+      type: enum_members
+      enum_group: RiskClass
+    expected:
+      contains: [R0, R1, R2, R3]
+  - id: REM-CQ-03
+    text: Is Security present as a Category enum value guarded by P-SEC-01?
+    query_spec:
+      type: enum_members
+      enum_group: Category
+    expected:
+      contains: [Infrastructure, Application, Database, Network, AtmPos, Security]
+  - id: REM-CQ-04
+    text: What ExecutionMode pathways exist?
+    query_spec:
+      type: enum_members
+      enum_group: ExecutionMode
+    expected:
+      contains: [Manual, Assisted, AutomatedPreapproved]
+  - id: REM-CQ-05
+    text: Does a blocking constraint forbid free-form command text?
+    query_spec:
+      type: has_constraint
+      concept: Directive
+      constraint_kind: negative
+    expected:
+      min_count: 1
+  - id: REM-CQ-06
+    text: Does a blocking constraint enforce P-SEC-01 (Security => Manual)?
+    query_spec:
+      type: has_constraint
+      concept: Directive
+      constraint_kind: dependency
+    expected:
+      min_count: 1
+  - id: REM-CQ-07
+    text: Are Runbook and Directive guarded against conflation?
+    query_spec:
+      type: ambiguity_pair
+      concept: Runbook
+      pair_with: Directive
+    expected:
+      ok: true
+  - id: REM-CQ-08
+    text: Are DiagnosticStep and ActionStep guarded against conflation?
+    query_spec:
+      type: ambiguity_pair
+      concept: DiagnosticStep
+      pair_with: ActionStep
+    expected:
+      ok: true
+  - id: REM-CQ-09
+    text: Are PROPOSED ITIL/NIST/ISO27001 standards anchors attached?
+    query_spec:
+      type: has_standard_ref
+    expected:
+      min_count: 3
+  - id: REM-CQ-10
+    text: Are draft local-language staff labels present (Amharic)?
+    query_spec:
+      type: has_label_lang
+      lang: am
+    expected:
+      min_count: 2

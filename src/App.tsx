@@ -19,8 +19,10 @@ import {
   ClipboardCheck,
   Network,
   HelpCircle,
+  Server,
+  Database,
 } from 'lucide-react';
-import type { AuthUser, NavRoute, PlatformSnapshot, UserRole } from './types/banking';
+import type { AuthUser, NavRoute, PlatformSnapshot } from './types/banking';
 import { apiFetch, setApiToken, setUnauthorizedHandler } from './lib/api';
 import { AppShell, type NavItemConfig } from './components/AppShell';
 import { PageHeader } from './components/ui/DesignSystem';
@@ -42,6 +44,8 @@ import { AdminView } from './components/views/AdminView';
 import { ScamDefenseView } from './components/views/ScamDefenseView';
 import { TracesEvalsView } from './components/views/TracesEvalsView';
 import { OntologyWorkflowView } from './components/views/OntologyWorkflowView';
+import { InfrastructureView } from './components/views/InfrastructureView';
+import { AppDbView } from './components/views/AppDbView';
 
 const NAV_PRIMARY: NavItemConfig[] = [
   { id: 'executive', route: 'executive', label: 'Executive Cockpit', icon: Home },
@@ -54,12 +58,14 @@ const NAV_PRIMARY: NavItemConfig[] = [
   { id: 'credit', route: 'credit', label: 'Credit Intelligence', icon: Landmark },
   { id: 'treasury', route: 'treasury', label: 'Treasury Intelligence', icon: Wallet },
   { id: 'regulatory', route: 'regulatory', label: 'Regulatory Intelligence', icon: Scale },
-  { id: 'knowledge', route: 'knowledge', label: 'Knowledge Intelligence', icon: BookOpen },
   { id: 'strategic', route: 'strategic', label: 'Strategic Intelligence', icon: Target },
+  { id: 'infrastructure', route: 'infrastructure', label: 'Infrastructure Intelligence', icon: Server },
+  { id: 'appdb', route: 'appdb', label: 'App & Database Intelligence', icon: Database },
 ];
 
 const NAV_ADMIN_SUBMENUS: NavItemConfig[] = [
   { id: 'copilot', route: 'copilot', label: 'Agentic Copilot', icon: Sparkles },
+  { id: 'knowledge', route: 'knowledge', label: 'Knowledge Base', icon: BookOpen },
   { id: 'agents', route: 'agents', label: 'Agent Management', icon: Bot },
   { id: 'traces', route: 'traces', label: 'Traces & Evals', icon: ClipboardCheck },
   { id: 'ontology', route: 'ontology', label: 'Ontology & Workflows', icon: Network },
@@ -102,13 +108,13 @@ export default function App() {
     }, 4200);
   }
 
-  async function handleLogin(role: UserRole) {
+  async function handleLogin(username: string, password: string) {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      const loginRes = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/demo', {
+      const loginRes = await apiFetch<{ token: string; user: AuthUser }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ role }),
+        body: JSON.stringify({ username, password }),
       });
       setApiToken(loginRes.token);
       const boot = await apiFetch<{ user: AuthUser; snapshot: PlatformSnapshot }>('/api/bootstrap');
@@ -291,6 +297,12 @@ export default function App() {
         {route === 'strategic' && (
           <StrategicView snapshot={snapshot} onNavigate={setRoute} />
         )}
+        {route === 'infrastructure' && (
+          <InfrastructureView onAuditRefresh={refreshBootstrap} onToast={showToast} />
+        )}
+        {route === 'appdb' && (
+          <AppDbView onAuditRefresh={refreshBootstrap} onToast={showToast} />
+        )}
         {route === 'copilot' && (
           <div className="space-y-4">
             <PageHeader
@@ -344,6 +356,7 @@ export default function App() {
         )}
         {route === 'admin' && (
           <AdminView
+            currentUser={user}
             snapshot={snapshot}
             onApprovalsChange={(approvals) => setSnapshot((s) => (s ? { ...s, approvals } : s))}
             onConnectorsChange={(connectors) => setSnapshot((s) => (s ? { ...s, connectors } : s))}

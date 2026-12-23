@@ -16,7 +16,9 @@ export type NavRoute =
   | 'traces'
   | 'ontology'
   | 'reports'
-  | 'admin';
+  | 'admin'
+  | 'infrastructure'
+  | 'appdb';
 
 export type UserRole =
   | 'Executive (CEO Office)'
@@ -27,12 +29,18 @@ export type UserRole =
 export interface AuthUser {
   id: string;
   name: string;
+  username?: string;
+  phone?: string;
   email: string;
   role: UserRole;
   department: string;
   title: string;
   avatarUrl: string;
   permissions: string[];
+  active?: boolean;
+  passwordSet?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface AgentRecord {

@@ -1,0 +1,8 @@
+namespace: dbhealth
+interfaces:
+  - direction: export
+    concept: BatchOverrun
+    handoff_field: batch_sla_at_risk
+    counterpart_agent: reconciliation
+    required: true
+    description: Exports batch.sla.at_risk overrun signals to Reconciliation and Treasury via CW-BATCH-TREASURY-SLA.

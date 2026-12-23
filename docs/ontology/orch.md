@@ -158,8 +158,12 @@
 ## Crosswalks
 | ID | Source | Target | Relation | Status |
 |---|---|---|---|---|
+| `CW-APP-REM-FINDING` | `apphealth.runbook_trigger_class` | `orch.runbook_applies_to` | `closeMatch` | **proposed** |
+| `CW-ATM-BRANCH-CLUSTER` | `atmfleet.branch_location_id` | `orch.branch_cluster_signal` | `relatedMatch` | **proposed** |
 | `CW-CREDIT-ORCH-MEMO` | `credit.credit_memo_ref` | `orch.credit_memo_ref` | `closeMatch` | **approved** |
 | `CW-CREDIT-ORCH-VERDICT` | `credit.credit_policy_verdict` | `orch.credit_policy_verdict` | `exactMatch` | **approved** |
+| `CW-RCA-ORCH-CASE` | `infra_rca.incident_id` | `orch.case_ref` | `closeMatch` | **proposed** |
+| `CW-RCA-SERVICE-DEGRADED` | `infra_rca.service_degraded_signal` | `orch.service_degraded_signal` | `relatedMatch` | **proposed** |
 | `CW-KNOW-ORCH-CITE` | `knowledge.knowledge_citation_ref` | `orch.knowledge_citation_ref` | `closeMatch` | **approved** |
 | `CW-ORCH-RECON-INTENT` | `orch.intent` | `recon.intent` | `exactMatch` | **approved** |
 | `CW-ORCH-RECON-TW` | `orch.time_window_constraint` | `recon.time_window_constraint` | `exactMatch` | **approved** |
@@ -188,6 +192,7 @@
 | `CW-KNOWLEDGE-ORCH-RESULT` | `knowledge.child_result` | `orch.child_result` | `closeMatch` | **approved** |
 | `CW-RECON-ORCH-MATCH` | `recon.recon_match_state` | `orch.recon_match_state` | `exactMatch` | **approved** |
 | `CW-RECON-ORCH-SUMMARY` | `recon.recon_summary` | `orch.recon_summary` | `closeMatch` | **approved** |
+| `CW-REMEDIATION-TO-ORCH-DIRECTIVE` | `remediation.directive_id` | `orch.directive_ref` | `closeMatch` | **proposed** |
 | `CW-SCAM-ORCH-SIGNAL` | `scamintake.scam_signal` | `orch.scam_signal` | `relatedMatch` | **proposed** |
 | `CW-SCAM-ORCH-STATE` | `scamintake.scam_state` | `orch.scam_state` | `exactMatch` | **approved** |
 | `CW-LIQ-ORCH-LIMIT` | `liquidity.liquidity_limit_type` | `orch.liquidity_limit_type` | `exactMatch` | **approved** |

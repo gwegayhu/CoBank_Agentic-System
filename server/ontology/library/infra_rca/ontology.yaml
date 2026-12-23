@@ -1,0 +1,594 @@
+meta:
+  prefix: infra_rca
+  agent_id: infra_rca
+  title: Incident Correlation & RCA Ontology (Infrastructure)
+  base_iri: https://agenticbank.alta.et/ont/infra_rca#
+  owner: Head of Infrastructure
+  technical_owner: Platform SRE
+  status: active
+  version: 2
+  description: "Part 1 (rca): Canonical telemetry, CMDB dependency graph, alarm-storm collapse, root-candidate identification, business-service impact, recovery verification, and incident lifecycle."
+concepts:
+  # Core telemetry & incident concepts (preserves v1 names + Part 1.2 expansion)
+  - local_name: TelemetryRecord
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Normalised OTel/SNMP/flow/syslog record carrying coverage_pct and clock_skew_ms.
+    source: Infra Master Prompt §3.1
+  - local_name: CollectorSource
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Read-only vendor-neutral telemetry collector. Silent collectors emit a data-gap Flag.
+    source: Infra Master Prompt §3
+  - local_name: DataQuality
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Telemetry completeness and clock-skew assessment; missing coverage produces partial quality.
+    source: Pilot Spec Part 1.2
+  - local_name: Incident
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Correlated alert group anchored to root-candidate Asset(s), business impact, and recovery lifecycle.
+    source: Pilot Spec Part 1.2
+    not_confused_with:
+      - concept: Alert
+        note: Single signal notification; Incident groups correlated AlertGroups into one managed case.
+      - concept: AlertGroup
+        note: Clustered raw alerts from one domain; Incident merges AlertGroups across domains.
+  - local_name: IncidentState
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Lifecycle state machine for correlated infrastructure incidents.
+    source: Pilot Spec Part 1.2
+  - local_name: Detected
+    kind: enum_value
+    enum_group: IncidentState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Initial incident state created when alert groups are merged.
+  - local_name: Triaged
+    kind: enum_value
+    enum_group: IncidentState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Root candidates, impact, and severity evaluated; Sev1/2 acknowledged.
+  - local_name: Mitigating
+    kind: enum_value
+    enum_group: IncidentState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Approved remediation directives or manual steps are actively executing.
+  - local_name: Monitoring
+    kind: enum_value
+    enum_group: IncidentState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Observing golden signals and synthetic checks over N stability windows (mandatory for Sev1/Sev2).
+  - local_name: Resolved
+    kind: enum_value
+    enum_group: IncidentState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Recovery criteria satisfied and awaiting final post-incident seed and closure.
+  - local_name: Closed
+    kind: enum_value
+    enum_group: IncidentState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Terminal closed state with verified resolution and audit trail.
+  - local_name: Severity
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Rule-derived incident severity level (Sev1 highest through Sev4 lowest).
+    source: Pilot Spec Part 1.2
+  - local_name: Sev1
+    kind: enum_value
+    enum_group: Severity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Critical Tier-1 outage or severe customer/value impact requiring IC acknowledgement.
+  - local_name: Sev2
+    kind: enum_value
+    enum_group: Severity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Major service degradation requiring IC acknowledgement and mandatory monitoring window.
+  - local_name: Sev3
+    kind: enum_value
+    enum_group: Severity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Moderate localized degradation or non-critical asset fault.
+  - local_name: Sev4
+    kind: enum_value
+    enum_group: Severity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Low-severity warning or informational operational issue.
+  - local_name: AlertGroup
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Grouped alerts emitted by an infra, app, or DB intelligence domain agent.
+    source: Pilot Spec Part 1.2
+  - local_name: Alert
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Individual raw threshold or anomaly alert emitted from telemetry.
+    source: Pilot Spec Part 1.2
+    not_confused_with:
+      - concept: Incident
+        note: An alert is a raw signal; an incident is a correlated multi-signal operational event.
+  - local_name: Symptom
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Observed failing or degraded condition on an asset downstream or at the root.
+    source: Pilot Spec Part 1.2
+    not_confused_with:
+      - concept: RootCandidate
+        note: Symptom is an observed effect; RootCandidate is an upstream hypothesized cause.
+  - local_name: RootCandidate
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Deepest failing upstream asset with a verified dependency path to at least one Symptom.
+    source: Pilot Spec Part 1.2
+    not_confused_with:
+      - concept: Symptom
+        note: Co-occurring asset without a dependency path cannot be promoted to RootCandidate.
+  - local_name: Hypothesis
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Ranked root-cause explanation supported by >=1 evidence item with alternatives retained.
+    source: Pilot Spec Part 1.2
+  - local_name: Evidence
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Verifiable metric, log excerpt, trace span, or topology link supporting a Hypothesis.
+    source: Pilot Spec Part 1.2
+  - local_name: TimelineEntry
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Timestamped onset, detection, triage, change, or recovery event in an incident timeline.
+    source: Pilot Spec Part 1.2
+  # CMDB Asset hierarchy (Part 1.2)
+  - local_name: Asset
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: CMDB-lite asset node tracked in the dependency graph.
+    source: Pilot Spec Part 1.2
+  - local_name: Server
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical bare-metal server hosting banking workloads.
+    source: Pilot Spec Part 1.2
+  - local_name: VirtualMachine
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Virtualized compute instance running application or middleware tiers.
+    source: Pilot Spec Part 1.2
+  - local_name: Container
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Containerized microservice workload scheduled on orchestration clusters.
+    source: Pilot Spec Part 1.2
+  - local_name: GPUNode
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: GPU compute node supporting AI/analytics inference workloads.
+    source: Pilot Spec Part 1.2
+  - local_name: NetworkSwitch
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Core or access network switch carrying saturation and packet loss telemetry.
+    source: Infra Master Prompt §3.2
+  - local_name: Router
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: WAN/branch routing device forwarding traffic across bank circuits.
+    source: Pilot Spec Part 1.2
+  - local_name: Firewall
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Network security enforcement appliance inspected via read-only telemetry.
+    source: Pilot Spec Part 1.2
+  - local_name: LoadBalancer
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: L4/L7 traffic distributor fronting API gateways and banking channels.
+    source: Pilot Spec Part 1.2
+  - local_name: Link
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: ISP, MPLS, fiber, or inter-DC circuit carrying connectivity telemetry.
+    source: Pilot Spec Part 1.2
+  - local_name: Storage
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: SAN, NAS, or block storage volume supporting database and core systems.
+    source: Pilot Spec Part 1.2
+  - local_name: DatabaseInstance
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Database server instance asset linked to application services.
+    source: Pilot Spec Part 1.2
+  - local_name: Application
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Deployed banking application or integration service asset.
+    source: Pilot Spec Part 1.2
+  - local_name: Interface
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: External or internal API, MQ, switch, or clearing interface endpoint.
+    source: Pilot Spec Part 1.2
+  - local_name: ATM
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Self-service ATM terminal represented in the dependency graph.
+    source: Pilot Spec Part 1.2
+  - local_name: POSTerminal
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Merchant point-of-sale terminal asset linked to switch/carrier dependencies.
+    source: Pilot Spec Part 1.2
+  - local_name: Site
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical branch, regional office, or off-site kiosk location.
+    source: Pilot Spec Part 1.2
+  - local_name: DataCentre
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Primary or DR data centre facility hosting core banking infrastructure.
+    source: Pilot Spec Part 1.2
+  - local_name: PowerSystem
+    kind: class
+    parent: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Grid feed, UPS, PDU, or backup generator supplying a site or data centre.
+    source: Pilot Spec Part 1.2
+  - local_name: BusinessService
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Business-facing banking service with criticality tier, RTO, RPO, and owner.
+    source: Pilot Spec Part 1.2
+  - local_name: Dependency
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Directed CMDB dependency edge between assets and services with confidence and provenance.
+    source: Pilot Spec Part 1.2
+  - local_name: runsOn
+    kind: enum_value
+    enum_group: DependencyKind
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Workload runs on compute host, VM, or container substrate.
+  - local_name: dependsOn
+    kind: enum_value
+    enum_group: DependencyKind
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Service or component depends logically on an upstream dependency.
+  - local_name: connectedTo
+    kind: enum_value
+    enum_group: DependencyKind
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical or L2/L3 network adjacency between assets.
+  - local_name: hostedAt
+    kind: enum_value
+    enum_group: DependencyKind
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical placement inside a site or data centre.
+  - local_name: replicatesTo
+    kind: enum_value
+    enum_group: DependencyKind
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Storage or database replication relationship.
+  - local_name: routesVia
+    kind: enum_value
+    enum_group: DependencyKind
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Network traffic traversal through a router, firewall, or link.
+  - local_name: supports
+    kind: enum_value
+    enum_group: DependencyKind
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Technical asset supports a business service.
+  - local_name: BlastRadius
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Set of assets, sites, and channels potentially affected by an incident.
+    source: Pilot Spec Part 1.2
+    not_confused_with:
+      - concept: BusinessImpact
+        note: BlastRadius is potentially affected scope; BusinessImpact is measured transaction/value impact.
+  - local_name: BusinessImpact
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Measured customer, branch, transaction, and value impact with explicit source and method.
+    source: Pilot Spec Part 1.2
+    not_confused_with:
+      - concept: BlastRadius
+        note: BusinessImpact requires an authoritative source; never estimated by an LLM.
+  - local_name: ChangeEvent
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Deployment, config, or firmware change evaluated within look-back correlation window.
+    source: Pilot Spec Part 1.2
+  - local_name: Ticket
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: ITSM incident ticket opened or updated via governed adapter.
+    source: Pilot Spec Part 1.2
+  - local_name: RecoveryCriteria
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Golden-signal and synthetic-check baseline stability required across N windows before resolution.
+    source: Pilot Spec Part 1.2
+  - local_name: PostIncidentSeed
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Post-incident review seed capturing timeline, verified root cause, and lessons.
+    source: Pilot Spec Part 1.2
+  - local_name: ActionDirective
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Reference to a signed runbook directive (R0-R3) requested via remediation.handle_finding.
+    source: Infra Master Prompt §5.1
+  - local_name: DirectiveRef
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Cross-workflow reference linking an incident to a remediation directive ID.
+    source: Pilot Spec Part 1.1
+  # Object properties
+  - local_name: supportsService
+    kind: object_property
+    domain: Asset
+    range: BusinessService
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Links infrastructure asset to impacted business service.
+    source: Infra Master Prompt §3.2
+  - local_name: rootCandidate
+    kind: object_property
+    domain: Incident
+    range: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Deepest failing upstream node collapsing downstream symptoms.
+    source: Infra Master Prompt §4.3
+  - local_name: correlatedWithChange
+    kind: object_property
+    domain: Incident
+    range: ChangeEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Recent change matching incident onset window with stated confidence.
+    source: Pilot Spec Part 1.2
+  - local_name: groupsAlertGroup
+    kind: object_property
+    domain: Incident
+    range: AlertGroup
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Incident groups one or more domain AlertGroups.
+    source: Pilot Spec Part 1.2
+  - local_name: containsAlert
+    kind: object_property
+    domain: AlertGroup
+    range: Alert
+    status: active
+    valid_from: 2026-12-23
+    definition_en: AlertGroup contains individual Alert records.
+    source: Pilot Spec Part 1.2
+  - local_name: observedOn
+    kind: object_property
+    domain: Symptom
+    range: Asset
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Symptom was observed on a specific CMDB Asset.
+    source: Pilot Spec Part 1.2
+  - local_name: isUpstreamOf
+    kind: object_property
+    domain: RootCandidate
+    range: Symptom
+    status: active
+    valid_from: 2026-12-23
+    definition_en: RootCandidate reaches Symptom along a dependency path of length >= 1.
+    source: Pilot Spec Part 1.2
+  - local_name: explainsSymptom
+    kind: object_property
+    domain: Hypothesis
+    range: Symptom
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Ranked hypothesis explains observed symptom(s).
+    source: Pilot Spec Part 1.2
+  - local_name: supportedByEvidence
+    kind: object_property
+    domain: Hypothesis
+    range: Evidence
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Hypothesis is supported by one or more Evidence items.
+    source: Pilot Spec Part 1.2
+  - local_name: impactsService
+    kind: object_property
+    domain: Incident
+    range: BusinessService
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Incident impacts one or more BusinessServices.
+    source: Pilot Spec Part 1.2
+  - local_name: hasDirective
+    kind: object_property
+    domain: Incident
+    range: DirectiveRef
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Incident references requested remediation directive(s).
+    source: Pilot Spec Part 1.2
+  # Datatype properties
+  - local_name: onsetAt
+    kind: data_property
+    domain: Incident
+    range: xsd:dateTime
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Timestamp when the incident condition began (onsetAt <= detectedAt).
+  - local_name: detectedAt
+    kind: data_property
+    domain: Incident
+    range: xsd:dateTime
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Timestamp when monitoring first detected the incident.
+  - local_name: impactedValue
+    kind: data_property
+    domain: BusinessImpact
+    range: xsd:decimal
+    unit: ETB
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Measured monetary transaction value impact with currency and authoritative source.
+  - local_name: coveragePct
+    kind: data_property
+    domain: DataQuality
+    range: xsd:decimal
+    unit: percent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Percentage of expected collectors reporting telemetry during the incident window.
+edges:
+  - subject: Asset
+    predicate: supportsService
+    object: BusinessService
+    provenance: infra-master-prompt
+  - subject: Incident
+    predicate: rootCandidate
+    object: Asset
+    provenance: infra-master-prompt
+  - subject: Incident
+    predicate: correlatedWithChange
+    object: ChangeEvent
+    provenance: pilot-spec-part-1
+  - subject: Incident
+    predicate: groupsAlertGroup
+    object: AlertGroup
+    provenance: pilot-spec-part-1
+  - subject: AlertGroup
+    predicate: containsAlert
+    object: Alert
+    provenance: pilot-spec-part-1
+  - subject: Symptom
+    predicate: observedOn
+    object: Asset
+    provenance: pilot-spec-part-1
+  - subject: RootCandidate
+    predicate: isUpstreamOf
+    object: Symptom
+    provenance: pilot-spec-part-1
+  - subject: Hypothesis
+    predicate: explainsSymptom
+    object: Symptom
+    provenance: pilot-spec-part-1
+  - subject: Hypothesis
+    predicate: supportedByEvidence
+    object: Evidence
+    provenance: pilot-spec-part-1
+  - subject: Incident
+    predicate: impactsService
+    object: BusinessService
+    provenance: pilot-spec-part-1
+  - subject: Incident
+    predicate: hasDirective
+    object: DirectiveRef
+    provenance: pilot-spec-part-1

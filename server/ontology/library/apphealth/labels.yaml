@@ -1,0 +1,43 @@
+namespace: apphealth
+labels:
+  - { concept: ServiceNode, lang: en, script: Latn, label_type: pref, text: Service Node, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Service, lang: en, script: Latn, label_type: pref, text: Service, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: SLI, lang: en, script: Latn, label_type: pref, text: Service Level Indicator, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: SLO, lang: en, script: Latn, label_type: pref, text: Service Level Objective, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: ErrorBudget, lang: en, script: Latn, label_type: pref, text: Error Budget, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: BurnRate, lang: en, script: Latn, label_type: pref, text: Burn Rate, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: SLOBurnWindow, lang: en, script: Latn, label_type: pref, text: SLO Burn Window, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: GoldenSignal, lang: en, script: Latn, label_type: pref, text: Golden Signal, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Latency, lang: en, script: Latn, label_type: pref, text: Latency, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Traffic, lang: en, script: Latn, label_type: pref, text: Traffic, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Errors, lang: en, script: Latn, label_type: pref, text: Errors, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Saturation, lang: en, script: Latn, label_type: pref, text: Saturation, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Release, lang: en, script: Latn, label_type: pref, text: Release, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: ReleaseEvent, lang: en, script: Latn, label_type: pref, text: Release Event, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: ReleaseCorrelation, lang: en, script: Latn, label_type: pref, text: Release Correlation, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Trace, lang: en, script: Latn, label_type: pref, text: Trace, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Span, lang: en, script: Latn, label_type: pref, text: Span, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: ServiceDependency, lang: en, script: Latn, label_type: pref, text: Service Dependency, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: CustomerJourney, lang: en, script: Latn, label_type: pref, text: Customer Journey, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Journey, lang: en, script: Latn, label_type: pref, text: Journey, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: JourneyStep, lang: en, script: Latn, label_type: pref, text: Journey Step, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: SyntheticProbe, lang: en, script: Latn, label_type: pref, text: Synthetic Probe, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Regression, lang: en, script: Latn, label_type: pref, text: Regression, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: FailureClass, lang: en, script: Latn, label_type: pref, text: Failure Class, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: CodeDefect, lang: en, script: Latn, label_type: pref, text: Code Defect, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: ConfigError, lang: en, script: Latn, label_type: pref, text: Configuration Error, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: DependencyFailure, lang: en, script: Latn, label_type: pref, text: Dependency Failure, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: CapacitySaturation, lang: en, script: Latn, label_type: pref, text: Capacity Saturation, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: CertificateOrCredential, lang: en, script: Latn, label_type: pref, text: Certificate Or Credential, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: DataIssue, lang: en, script: Latn, label_type: pref, text: Data Issue, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: InfrastructureFault, lang: en, script: Latn, label_type: pref, text: Infrastructure Fault, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: ExternalPartner, lang: en, script: Latn, label_type: pref, text: External Partner, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Unknown, lang: en, script: Latn, label_type: pref, text: Unknown, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Finding, lang: en, script: Latn, label_type: pref, text: Finding, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: AlertGroup, lang: en, script: Latn, label_type: pref, text: Alert Group, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: Corroboration, lang: en, script: Latn, label_type: pref, text: Corroboration, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  - { concept: BatchJob, lang: en, script: Latn, label_type: pref, text: Batch Job, review_status: approved, reviewer: Digital SRE, reviewed_on: "2026-12-23" }
+  # Staff-facing Ethiopian draft labels
+  - { concept: SLO, lang: am, script: Ethi, label_type: pref, text: የአገልግሎት ደረጃ ግብ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: SyntheticProbe, lang: am, script: Ethi, label_type: pref, text: የሙከራ ምልከታ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: SLO, lang: om, script: Latn, label_type: pref, text: Galma Sadarkaa Tajaajilaa, review_status: machine_draft, reviewer: null, reviewed_on: null }

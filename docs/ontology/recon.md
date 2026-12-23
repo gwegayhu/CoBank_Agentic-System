@@ -123,6 +123,7 @@
 ## Crosswalks
 | ID | Source | Target | Relation | Status |
 |---|---|---|---|---|
+| `CW-BATCH-TREASURY-SLA` | `dbhealth.batch_sla_at_risk` | `recon.upstream_sla_signal` | `relatedMatch` | **proposed** |
 | `CW-KNOW-RECON-SOP` | `knowledge.recon_sop_clause` | `recon.recon_sop_clause` | `closeMatch` | **approved** |
 | `CW-ORCH-RECON-INTENT` | `orch.intent` | `recon.intent` | `exactMatch` | **approved** |
 | `CW-ORCH-RECON-TW` | `orch.time_window_constraint` | `recon.time_window_constraint` | `exactMatch` | **approved** |

@@ -1,0 +1,97 @@
+namespace: dbhealth
+constraints:
+  - id: DB-C01
+    concept: DiagnosticCommand
+    kind: negative
+    severity: block
+    message_key: db.no_arbitrary_sql
+    description: P-DB-01 — Only allow-listed read statements and approved diagnostic commands may run; no agent-generated SQL or DML/DDL.
+    spec:
+      field: command
+      forbidden_patterns:
+        - "arbitrary_sql"
+        - "drop table"
+        - "delete from"
+        - "alter system"
+        - "truncate "
+    violating_fixture:
+      command: "db.execute_arbitrary_sql"
+  - id: DB-C02
+    concept: Query
+    kind: dependency
+    severity: block
+    message_key: db.literals_must_be_masked
+    description: Query text must be stored as a fingerprint with literals masked; raw values never enter prompts.
+    spec:
+      when_field: sent_to_llm
+      when_values: [true]
+      require_field: literals_masked
+      require_values: [true]
+    violating_fixture:
+      query_fingerprint: "SELECT * FROM acct WHERE id='10023991'"
+      sent_to_llm: true
+      literals_masked: false
+  - id: DB-C03
+    concept: Backup
+    kind: dependency
+    severity: block
+    message_key: db.proven_requires_restore_test
+    description: Backup recoverability may be marked proven ONLY with a passing RestoreTest inside the configured period.
+    spec:
+      when_field: recoverability
+      when_values: [proven]
+      require_field: restore_test_passed
+      require_values: [true]
+    violating_fixture:
+      backup_id: BKP-CORE-09
+      recoverability: proven
+      restore_test_passed: false
+  - id: DB-C04
+    concept: LagMeasure
+    kind: requires_evidence
+    severity: block
+    message_key: db.lag_requires_source
+    description: LagMeasure must state its lag_source and unit when compared against service RPO.
+    spec:
+      field: lag_source
+    violating_fixture:
+      lag_seconds: 95
+      lag_source: ""
+  - id: DB-C05
+    concept: CapacityForecast
+    kind: requires_evidence
+    severity: block
+    message_key: db.forecast_requires_interval_and_window
+    description: Storage forecasts must carry p50/p90 intervals and history window; short history flagged low confidence.
+    spec:
+      field: history_window_days
+    violating_fixture:
+      storage_object: TBS_CORE_DATA
+      days_to_exhaustion: 14
+      history_window_days: 0
+  - id: DB-C06
+    concept: WaitEvent
+    kind: enum
+    severity: block
+    message_key: db.wait_event_canonical_only
+    description: Mapped wait events must belong to canonical WaitEvent enum (IO|Lock|CPU|Network|Commit|Other); unmapped counted, never guessed.
+    spec:
+      field: canonical_wait
+      enum_group: WaitEvent
+    violating_fixture:
+      engine_event: mystery_latch_x
+      canonical_wait: ProbablyLock
+  - id: DB-C07
+    concept: DatabaseInstance
+    kind: dependency
+    severity: block
+    message_key: db.state_change_outside_agent
+    description: State-changing actions (terminate session, failover, restart) are outside the agent and allowed only as guided steps or R2/R3 directives.
+    spec:
+      when_field: action_kind
+      when_values: [terminate_session, failover, restart]
+      require_field: route
+      require_values: [guided_step, r2_r3_directive]
+    violating_fixture:
+      action_kind: terminate_session
+      route: direct_agent_exec

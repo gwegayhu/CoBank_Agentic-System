@@ -1,0 +1,177 @@
+workflow_id: apphealth.evaluate_service
+agent_id: app_health
+title: Application Health & Service Evaluation
+version: 2
+ontology_release_ref: apphealth@2
+state_schema: contracts.AppHealthState
+state_keys:
+  - golden_signals
+  - coverage_gap
+  - data_gap_flag
+  - slo_burn
+  - corroborated_or_hard_failure
+  - trace_deps
+  - release_match
+  - journey_impact
+  - failure_class
+  - directive_refs
+  - ticket
+  - recovered
+  - verified
+budgets:
+  max_steps: 30
+  max_seconds: 90
+  max_tokens: 3000
+  max_cost: CONFIG
+checkpoint: file_backed_dev
+entry: collect_golden_signals
+nodes:
+  - id: collect_golden_signals
+    label: Collect Golden Signals (OTel / APM)
+    type: tool
+    tool: apm.collect_golden_signals
+    reads: [golden_signals]
+    writes: [golden_signals]
+    ontology:
+      concepts_in: [apphealth:Service]
+      concepts_out: [apphealth:GoldenSignal]
+    timeout_s: 15
+  - id: coverage_check
+    label: Telemetry Coverage Check
+    type: rule
+    reads: [golden_signals]
+    writes: [coverage_gap]
+    timeout_s: 10
+  - id: emit_data_gap_flag
+    label: Emit Data Gap Flag (No Data != Healthy)
+    type: rule
+    reads: [coverage_gap]
+    writes: [data_gap_flag]
+    ontology:
+      concepts_in: [apphealth:Finding]
+      concepts_out: [apphealth:Finding]
+    timeout_s: 10
+  - id: baseline_and_slo_burn_eval
+    label: Baseline & Multi-Window SLO Burn Eval
+    type: rule
+    reads: [golden_signals, data_gap_flag]
+    writes: [slo_burn, corroborated_or_hard_failure]
+    ontology:
+      concepts_in: [apphealth:GoldenSignal]
+      concepts_out: [apphealth:SLO, apphealth:BurnRate]
+    timeout_s: 15
+  - id: corroborated_or_hard_failure
+    label: Corroborated (>=2 Signals) or Hard Failure?
+    type: router
+    reads: [corroborated_or_hard_failure]
+    writes: [corroborated_or_hard_failure]
+    timeout_s: 5
+  - id: watch_only
+    label: Watch Only (Insufficient Corroboration)
+    type: rule
+    reads: [slo_burn]
+    writes: [ticket]
+    timeout_s: 10
+  - id: trace_dependency_analysis
+    label: Trace & Span Dependency Analysis
+    type: tool
+    tool: apm.analyze_traces
+    reads: [slo_burn]
+    writes: [trace_deps]
+    ontology:
+      concepts_in: [apphealth:ServiceDependency]
+      concepts_out: [apphealth:Trace, apphealth:Span]
+    timeout_s: 20
+  - id: release_change_correlation
+    label: Release & Config Change Correlation
+    type: tool
+    tool: release.correlate_lookback
+    reads: [trace_deps, slo_burn]
+    writes: [release_match]
+    ontology:
+      concepts_in: [apphealth:Release]
+      concepts_out: [apphealth:ReleaseCorrelation]
+    timeout_s: 15
+  - id: journey_impact_check
+    label: Journey & Tagged Synthetic Probe Check
+    type: tool
+    tool: synthetic.check_journeys
+    reads: [trace_deps]
+    writes: [journey_impact]
+    ontology:
+      concepts_in: [apphealth:SyntheticProbe]
+      concepts_out: [apphealth:Journey]
+    timeout_s: 15
+  - id: classify_failure
+    label: Classify Failure (Closed FailureClass Enum)
+    type: rule
+    reads: [trace_deps, release_match, journey_impact]
+    writes: [failure_class]
+    ontology:
+      concepts_in: [apphealth:Trace, apphealth:ReleaseCorrelation]
+      concepts_out: [apphealth:FailureClass]
+    timeout_s: 10
+  - id: request_directives_subgraph
+    label: Request Directives (remediation.handle_finding)
+    type: subgraph
+    tool: remediation.handle_finding
+    reads: [failure_class, release_match]
+    writes: [directive_refs]
+    ontology:
+      concepts_in: [apphealth:Finding]
+      concepts_out: [apphealth:Finding]
+    timeout_s: 25
+  - id: notify_owner_and_ticket
+    label: Notify Service Owner & Update Ticket
+    type: tool
+    tool: itsm.notify_owner_ticket
+    reads: [directive_refs, failure_class, journey_impact]
+    writes: [ticket]
+    timeout_s: 15
+  - id: monitor_recovery
+    label: Monitor Recovery Windows
+    type: rule
+    reads: [ticket, recovered]
+    writes: [recovered]
+    timeout_s: 15
+  - id: verify_and_audit
+    label: Verify Probe Tags, Corroboration & Audit
+    type: verifier
+    reads: [ticket, data_gap_flag, failure_class]
+    writes: [verified]
+    ontology:
+      concepts_in: [apphealth:Corroboration, apphealth:SyntheticProbe]
+      concepts_out: [apphealth:Finding]
+    timeout_s: 15
+edges:
+  - { from: collect_golden_signals, to: coverage_check }
+  - { from: coverage_check, to: emit_data_gap_flag, when: state.coverage_gap == true, label: gap }
+  - { from: coverage_check, to: baseline_and_slo_burn_eval, when: state.coverage_gap != true }
+  - { from: emit_data_gap_flag, to: baseline_and_slo_burn_eval }
+  - { from: baseline_and_slo_burn_eval, to: corroborated_or_hard_failure }
+  - { from: corroborated_or_hard_failure, to: watch_only, when: state.corroborated_or_hard_failure != true, label: no }
+  - { from: corroborated_or_hard_failure, to: trace_dependency_analysis, when: state.corroborated_or_hard_failure == true, label: yes }
+  - { from: trace_dependency_analysis, to: release_change_correlation }
+  - { from: release_change_correlation, to: journey_impact_check }
+  - { from: journey_impact_check, to: classify_failure }
+  - { from: classify_failure, to: request_directives_subgraph }
+  - { from: request_directives_subgraph, to: notify_owner_and_ticket }
+  - { from: notify_owner_and_ticket, to: monitor_recovery }
+  - { from: monitor_recovery, to: verify_and_audit, when: state.recovered == true, label: recovered }
+  - { from: monitor_recovery, to: trace_dependency_analysis, kind: loop, when: state.recovered != true, label: not recovered }
+  - { from: watch_only, to: verify_and_audit }
+  - { from: verify_and_audit, to: service_evaluation_done }
+terminals:
+  - service_evaluation_done
+  - needs_human
+guards:
+  max_loops:
+    trace_dependency_analysis: 3
+  kill_switch_every_node: true
+  forbid_tools:
+    - k8s.delete_namespace
+    - action.execute_*
+audit:
+  emit_on: [enter, exit, error]
+  include: [inputs_hash, outputs_hash, ontology_release_id]
+description: Part 4.1 apphealth.evaluate_service — corroboration gate, test-identity synthetic probes, closed FailureClass.

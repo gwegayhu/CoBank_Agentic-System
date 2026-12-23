@@ -1,0 +1,40 @@
+namespace: remediation
+labels:
+  - { concept: Runbook, lang: en, script: Latn, label_type: pref, text: Runbook, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: RunbookStep, lang: en, script: Latn, label_type: pref, text: Runbook Step, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: DiagnosticStep, lang: en, script: Latn, label_type: pref, text: Diagnostic Step (Read-Only), review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: GuidanceStep, lang: en, script: Latn, label_type: pref, text: Guidance Step (Human), review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: ActionStep, lang: en, script: Latn, label_type: pref, text: Action Step (State-Changing), review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: RiskClass, lang: en, script: Latn, label_type: pref, text: Risk Class, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: R0, lang: en, script: Latn, label_type: pref, text: R0 Read-Only, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: R1, lang: en, script: Latn, label_type: pref, text: R1 Pre-Approved Low Risk, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: R2, lang: en, script: Latn, label_type: pref, text: R2 Maker-Checker, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: R3, lang: en, script: Latn, label_type: pref, text: R3 CAB Manual Only, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Category, lang: en, script: Latn, label_type: pref, text: Category, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Infrastructure, lang: en, script: Latn, label_type: pref, text: Infrastructure, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Application, lang: en, script: Latn, label_type: pref, text: Application, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Database, lang: en, script: Latn, label_type: pref, text: Database, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Network, lang: en, script: Latn, label_type: pref, text: Network, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: AtmPos, lang: en, script: Latn, label_type: pref, text: ATM / POS, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Security, lang: en, script: Latn, label_type: pref, text: Security (Manual Only), review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: ExecutionMode, lang: en, script: Latn, label_type: pref, text: Execution Mode, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Manual, lang: en, script: Latn, label_type: pref, text: Manual, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Assisted, lang: en, script: Latn, label_type: pref, text: Assisted, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: AutomatedPreapproved, lang: en, script: Latn, label_type: pref, text: Automated Pre-Approved, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: AutomationGrant, lang: en, script: Latn, label_type: pref, text: Automation Grant, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Directive, lang: en, script: Latn, label_type: pref, text: Directive, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Precondition, lang: en, script: Latn, label_type: pref, text: Precondition, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Verification, lang: en, script: Latn, label_type: pref, text: Verification, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Rollback, lang: en, script: Latn, label_type: pref, text: Rollback, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: BlastRadius, lang: en, script: Latn, label_type: pref, text: Blast Radius, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Approval, lang: en, script: Latn, label_type: pref, text: Maker-Checker Approval, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: ExecutionRun, lang: en, script: Latn, label_type: pref, text: Execution Run, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: ChangeFreezeCalendar, lang: en, script: Latn, label_type: pref, text: Change Freeze Calendar, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Ticket, lang: en, script: Latn, label_type: pref, text: Ticket, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Effectiveness, lang: en, script: Latn, label_type: pref, text: Runbook Effectiveness, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: PolicyDecision, lang: en, script: Latn, label_type: pref, text: Policy Decision, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  - { concept: Trigger, lang: en, script: Latn, label_type: pref, text: Runbook Trigger, review_status: approved, reviewer: Platform SRE, reviewed_on: "2026-12-23" }
+  # Staff-facing Ethiopian draft labels
+  - { concept: Runbook, lang: am, script: Ethi, label_type: pref, text: የአሠራር መመሪያ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: Rollback, lang: am, script: Ethi, label_type: pref, text: ወደ ቀድሞ ሁኔታ መመለስ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: Runbook, lang: om, script: Latn, label_type: pref, text: Qajeelfama Hojii, review_status: machine_draft, reviewer: null, reviewed_on: null }

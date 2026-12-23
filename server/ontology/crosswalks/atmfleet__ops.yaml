@@ -1,0 +1,46 @@
+description: "Part E crosswalk: atmfleet -> Cash Flow (7.3) cash position and Branch Operations (1.7) location clusters"
+crosswalks:
+  - id: CW-ATM-LIQ-CASH
+    source_ns: atmfleet
+    source_concept: AtmDevice
+    source_field: cash_level_etb
+    target_ns: liquidity
+    target_concept: CashPosition
+    target_field: atm_cash_etb
+    relation: closeMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: ATM.cashLevel maps to Cash Flow (7.3) cash position with currency ETB normalised.
+    transform:
+      type: wrap_object
+    test_fixture:
+      input:
+        atm_id: ATM-ADD-019
+        cash_pct: 8
+        currency: ETB
+      expected:
+        value:
+          atm_id: ATM-ADD-019
+          cash_pct: 8
+          currency: ETB
+        source_ns: atmfleet
+        crosswalk_id: CW-ATM-LIQ-CASH
+  - id: CW-ATM-BRANCH-CLUSTER
+    source_ns: atmfleet
+    source_concept: FleetCluster
+    source_field: branch_location_id
+    target_ns: orch
+    target_concept: Signal
+    target_field: branch_cluster_signal
+    relation: relatedMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Maps ATM/POS clusters and tamper indicators (recommend-only) to Branch Operations (1.7).
+    transform:
+      type: prefix
+      prefix: "branch:"
+    test_fixture:
+      input: BR-102
+      expected: branch:BR-102

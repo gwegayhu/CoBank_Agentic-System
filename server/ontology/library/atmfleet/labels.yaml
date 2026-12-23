@@ -1,0 +1,52 @@
+namespace: atmfleet
+labels:
+  - { concept: ATMDevice, lang: en, script: Latn, label_type: pref, text: ATM Device, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: POSTerminal, lang: en, script: Latn, label_type: pref, text: POS Terminal, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: ATMModule, lang: en, script: Latn, label_type: pref, text: ATM Module, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: CashDispenser, lang: en, script: Latn, label_type: pref, text: Cash Dispenser, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Cassette, lang: en, script: Latn, label_type: pref, text: Cassette, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: CardReader, lang: en, script: Latn, label_type: pref, text: Card Reader, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: PinPad, lang: en, script: Latn, label_type: pref, text: PIN Pad, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: ReceiptPrinter, lang: en, script: Latn, label_type: pref, text: Receipt Printer, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: DepositModule, lang: en, script: Latn, label_type: pref, text: Deposit Module, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: DoorSensor, lang: en, script: Latn, label_type: pref, text: Door Sensor, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Safe, lang: en, script: Latn, label_type: pref, text: Safe, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: UPS, lang: en, script: Latn, label_type: pref, text: UPS Power Backup, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: NetworkInterface, lang: en, script: Latn, label_type: pref, text: Network Interface, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Camera, lang: en, script: Latn, label_type: pref, text: Camera, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: DeviceStatusEvent, lang: en, script: Latn, label_type: pref, text: Device Status Event, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: DeviceState, lang: en, script: Latn, label_type: pref, text: Device State, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: InService, lang: en, script: Latn, label_type: pref, text: In Service, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: InServiceLimited, lang: en, script: Latn, label_type: pref, text: In Service Limited, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: OutOfService, lang: en, script: Latn, label_type: pref, text: Out Of Service, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Offline, lang: en, script: Latn, label_type: pref, text: Offline, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Maintenance, lang: en, script: Latn, label_type: pref, text: Maintenance, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Unknown, lang: en, script: Latn, label_type: pref, text: Unknown (Telemetry Gap), review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: VendorErrorCode, lang: en, script: Latn, label_type: pref, text: Vendor Error Code, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: VendorCodeMapping, lang: en, script: Latn, label_type: pref, text: Vendor Code Mapping, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: CanonicalFailure, lang: en, script: Latn, label_type: pref, text: Canonical Failure, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: FailureClass, lang: en, script: Latn, label_type: pref, text: Failure Class, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: VendorModel, lang: en, script: Latn, label_type: pref, text: Vendor Model, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: FirmwareVersion, lang: en, script: Latn, label_type: pref, text: Firmware Version, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: RootCauseSplit, lang: en, script: Latn, label_type: pref, text: Root Cause Split, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: AvailabilityMeasure, lang: en, script: Latn, label_type: pref, text: Availability Measure, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: ScheduledServiceTime, lang: en, script: Latn, label_type: pref, text: Scheduled Service Time, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: ServiceTicket, lang: en, script: Latn, label_type: pref, text: Service Ticket, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: DispatchProposal, lang: en, script: Latn, label_type: pref, text: Dispatch Proposal, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: FieldEngineer, lang: en, script: Latn, label_type: pref, text: Field Engineer, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: SparePart, lang: en, script: Latn, label_type: pref, text: Spare Part, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: CashLevel, lang: en, script: Latn, label_type: pref, text: Cash Level, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: FailureRisk, lang: en, script: Latn, label_type: pref, text: Failure Risk, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: TamperIndicator, lang: en, script: Latn, label_type: pref, text: Tamper Indicator, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Site, lang: en, script: Latn, label_type: pref, text: Site, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: Branch, lang: en, script: Latn, label_type: pref, text: Branch, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  - { concept: FleetCluster, lang: en, script: Latn, label_type: pref, text: Fleet Cluster, review_status: approved, reviewer: ATM Fleet Engineering, reviewed_on: "2026-12-23" }
+  # Staff-facing Ethiopian draft labels (pending native reviewer verification)
+  - { concept: OutOfCash, lang: am, script: Ethi, label_type: pref, text: ገንዘብ አልቋል, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: CassetteLow, lang: am, script: Ethi, label_type: pref, text: የገንዘብ ካሴት ዝቅ ብሏል, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: PowerLoss, lang: am, script: Ethi, label_type: pref, text: የኤሌክትሪክ መቋረጥ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: CashDispenserFault, lang: am, script: Ethi, label_type: pref, text: የገንዘብ መስጫ ችግር, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: OutOfCash, lang: om, script: Latn, label_type: pref, text: Maallaqni Dhumeera, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: PowerLoss, lang: om, script: Latn, label_type: pref, text: Humni Elektirikii Citeera, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: OutOfCash, lang: ti, script: Ethi, label_type: pref, text: ገንዘብ ተወዲኡ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: OutOfCash, lang: so, script: Latn, label_type: pref, text: Lacagtu way dhammaatay, review_status: machine_draft, reviewer: null, reviewed_on: null }

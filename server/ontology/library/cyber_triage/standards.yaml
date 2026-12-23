@@ -1,0 +1,56 @@
+namespace: cyber_triage
+standards:
+  - concept: AttackTechnique
+    standard: MITRE-ATTACK
+    ref_id: Enterprise-Matrix-PROPOSED
+    standard_version: "PROPOSED"
+    match_type: closeMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED MITRE ATT&CK tactic/technique mapping table; unknown stays unmapped until SOC Lead verification.
+  - concept: SecurityEvent
+    standard: OCSF
+    ref_id: OCSF-v1.1-SecurityFinding
+    standard_version: "1.1"
+    match_type: closeMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED OCSF event class alignment.
+  - concept: DetectionRule
+    standard: Sigma
+    ref_id: Sigma-Rule-Format
+    standard_version: "PROPOSED"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED Sigma-style detection-as-code rule schema.
+  - concept: Indicator
+    standard: STIX-TAXII
+    ref_id: STIX-2.1-Indicator
+    standard_version: "2.1"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED STIX/TAXII threat intel indicator and TLP sharing anchor.
+  - concept: SecurityIncident
+    standard: NIST-CSF
+    ref_id: NIST-CSF-DE-RS
+    standard_version: "2.0"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED NIST CSF Detect/Respond anchor.
+  - concept: ContainmentOption
+    standard: ISO27001
+    ref_id: ISO27001-A.5.24-28
+    standard_version: "2022"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ISO 27001 incident-response control reference; verify local CERT/regulator duties with compliance.

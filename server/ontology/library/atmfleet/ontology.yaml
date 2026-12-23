@@ -1,0 +1,460 @@
+meta:
+  prefix: atmfleet
+  agent_id: atm_fleet
+  title: ATM & POS Fleet Intelligence Ontology
+  base_iri: https://agenticbank.alta.et/ont/atmfleet#
+  owner: Head of Self-Service
+  technical_owner: ATM Fleet Engineering
+  status: active
+  version: 2
+  description: "Part 2 (atm): Vendor-neutral ATM/POS device and module model, DeviceState with Unknown on telemetry gap, FailureClass taxonomy, provenance-backed vendor code mappings, ETB cash denominations, and recommend-only restricted tamper indicators."
+concepts:
+  - local_name: ATMDevice
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical ATM terminal composed of modules including dispenser, card reader, PIN pad, cassettes, UPS, and door sensors.
+    source: Pilot Spec Part 2.2
+  - local_name: POSTerminal
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Merchant POS terminal clustered by district, vendor, and carrier connectivity.
+    source: Infra Master Prompt §6
+  - local_name: ATMModule
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Replaceable or monitored hardware subsystem inside an ATMDevice.
+    source: Pilot Spec Part 2.2
+  - local_name: CashDispenser
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Cash note transport and dispensing mechanism.
+  - local_name: Cassette
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Denomination-specific ETB currency cassette loaded inside an ATM safe.
+  - local_name: CardReader
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Motorized or dip EMV card reader assembly monitored for faults and skimming anomalies.
+  - local_name: PinPad
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Encrypted PIN entry pad (EPP) module.
+  - local_name: ReceiptPrinter
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Thermal receipt printer and paper-stock sensor module.
+  - local_name: DepositModule
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Cash/cheque deposit acceptor module (if fitted).
+  - local_name: DoorSensor
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Fascia and cabinet door open/close contact sensor feeding tamper checks.
+  - local_name: Safe
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical currency vault monitored for unscheduled open/vibration events.
+  - local_name: UPS
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Uninterruptible power supply providing battery backup telemetry to separate power loss.
+  - local_name: NetworkInterface
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: WAN/4G/VSAT network adapter connecting terminal to banking switch.
+  - local_name: Camera
+    kind: class
+    parent: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Security surveillance camera module health status.
+  - local_name: DeviceStatusEvent
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Sanitised inbound status or fault event reported by an ATM or POS terminal.
+    source: Pilot Spec Part 2.2
+  - local_name: DeviceState
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Canonical terminal operational state; telemetry gap yields Unknown, never OutOfService or PowerLoss.
+    source: Pilot Spec Part 2.2
+  - local_name: InService
+    kind: enum_value
+    enum_group: DeviceState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Terminal accepts full normal transactions.
+  - local_name: InServiceLimited
+    kind: enum_value
+    enum_group: DeviceState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Terminal operates with degraded features (e.g., receipt printer out or one cassette empty).
+  - local_name: OutOfService
+    kind: enum_value
+    enum_group: DeviceState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Terminal actively refuses transactions due to confirmed fault or cash-out.
+    not_confused_with:
+      - concept: Offline
+        note: OutOfService means device refuses service while reachable; Offline means no connectivity.
+  - local_name: Offline
+    kind: enum_value
+    enum_group: DeviceState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Terminal has lost network connectivity to the monitoring/switch host.
+    not_confused_with:
+      - concept: OutOfService
+        note: Offline is loss of connectivity; OutOfService is device refusing service.
+  - local_name: Maintenance
+    kind: enum_value
+    enum_group: DeviceState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Scheduled maintenance or CIT replenishment window excluded from availability denominator per rule.
+  - local_name: Unknown
+    kind: enum_value
+    enum_group: DeviceState
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Telemetry gap state; never conflated with PowerLoss or OutOfService without corroborating signal.
+  - local_name: VendorErrorCode
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Raw vendor/device error code mapped via provenance table (never hard-coded).
+    source: Infra Master Prompt §6
+  - local_name: VendorCodeMapping
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Mapping entry with vendor, model, firmwareRange, vendorCode, canonicalClass, and verifiedBy.
+    source: Pilot Spec Part 2.2
+  - local_name: CanonicalFailure
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Closed failure taxonomy separating power loss, network down, hardware faults, and cash-out.
+    source: Infra Master Prompt §6
+  - local_name: FailureClass
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Closed canonical ATM/POS failure classification with verified individuals.
+    source: Pilot Spec Part 2.2
+  - local_name: CashDispenserFault
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Jam, pick failure, or shutter fault inside CashDispenser module.
+  - local_name: CardReaderFault
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Read/write or card capture jam in CardReader module.
+  - local_name: PinPadFault
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: EPP cryptographic or key-pad hardware fault.
+  - local_name: PrinterFault
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Receipt printer paper jam or print head failure.
+  - local_name: NetworkDown
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Local carrier or WAN link down confirmed by network telemetry.
+  - local_name: HostUnreachable
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Network reachable but switch/host endpoint unresponsive.
+  - local_name: OutOfCash
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: All active dispensable cassettes depleted.
+    not_confused_with:
+      - concept: CassetteLow
+        note: OutOfCash means zero dispensable balance; CassetteLow is a replenishment warning threshold.
+  - local_name: CassetteLow
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: One or more cassettes crossed configured low-cash warning threshold.
+    not_confused_with:
+      - concept: OutOfCash
+        note: CassetteLow still dispenses cash until depletion.
+  - local_name: PowerLoss
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Confirmed grid/UPS power outage corroborated by power telemetry.
+  - local_name: DoorOpenUnscheduled
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Cabinet or safe door opened outside authorized maintenance window.
+  - local_name: SoftwareHang
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Terminal application process unresponsive while OS/link remain active.
+  - local_name: HostDeclineSurge
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Elevated ISO 8583 host declines indicating upstream switch/issuer issue rather than device fault.
+  - local_name: UnknownFault
+    kind: individual
+    parent: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Unmapped vendor code queued for SME review (never guessed).
+  - local_name: VendorModel
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Confirmed ATM/POS vendor hardware model (individuals added only after SME verification).
+  - local_name: FirmwareVersion
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Deployed terminal software/firmware build tracked for fault-rate correlation.
+  - local_name: RootCauseSplit
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Evidence-backed split separating power, network, device hardware, host, and decline-surge causes.
+  - local_name: AvailabilityMeasure
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: In-service time divided by ScheduledServiceTime excluding maintenance per rule.
+  - local_name: ScheduledServiceTime
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Configured operating window for terminal availability calculations.
+  - local_name: ServiceTicket
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Field-maintenance or hardware repair ticket linked to an ATMDevice.
+  - local_name: DispatchProposal
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Batched field-service ticket proposal requiring dispatcher human gate before external notification.
+  - local_name: FieldEngineer
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Authorized field technician assigned by dispatcher region.
+  - local_name: SparePart
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Inventory spare part referenced during dispatch batching.
+  - local_name: CashLevel
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Remaining cassette cash balance with ISO 4217 currency (ETB) and note denomination.
+  - local_name: FailureRisk
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Predicted probability and horizon of impending ATMModule failure.
+  - local_name: TamperIndicator
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Restricted recommend-only physical/logical tamper signal (never auto-locks device).
+  - local_name: Site
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical location (branch, off-site kiosk, mobile) hosting ATM terminals.
+  - local_name: Branch
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Bank branch supervising on-site and nearby off-site ATM/POS devices.
+  - local_name: FleetCluster
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Regional or site cluster of ATM/POS devices sharing power or carrier dependencies.
+  # Object properties
+  - local_name: mapsToTaxonomy
+    kind: object_property
+    domain: VendorErrorCode
+    range: CanonicalFailure
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Provenance-backed lookup from vendor code to canonical taxonomy.
+  - local_name: triggersProposal
+    kind: object_property
+    domain: ATMDevice
+    range: DispatchProposal
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Proposes batched engineer or CIT replenishment dispatch.
+  - local_name: hasModule
+    kind: object_property
+    domain: ATMDevice
+    range: ATMModule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Composition link from ATMDevice to hardware module.
+  - local_name: locatedAt
+    kind: object_property
+    domain: ATMDevice
+    range: Site
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Physical installation site for terminal.
+  - local_name: mappedToFailureClass
+    kind: object_property
+    domain: DeviceStatusEvent
+    range: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Maps inbound event to closed FailureClass via VendorCodeMapping.
+  - local_name: coversTicket
+    kind: object_property
+    domain: DispatchProposal
+    range: ServiceTicket
+    status: active
+    valid_from: 2026-12-23
+    definition_en: DispatchProposal batches one or more ServiceTickets within a travel radius.
+  - local_name: observedOnDevice
+    kind: object_property
+    domain: TamperIndicator
+    range: ATMDevice
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Restricted tamper signal observed on terminal.
+  # Datatype properties
+  - local_name: availabilityPct
+    kind: data_property
+    domain: AvailabilityMeasure
+    range: xsd:decimal
+    unit: percent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: In-service percentage over scheduled service time excluding maintenance rules.
+  - local_name: cashAmount
+    kind: data_property
+    domain: CashLevel
+    range: xsd:decimal
+    unit: ETB
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Remaining cash amount carrying currency and note denomination.
+  - local_name: unmappedCodeRate
+    kind: data_property
+    domain: VendorCodeMapping
+    range: xsd:decimal
+    unit: percent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Share of inbound vendor error events with no verified mapping (target <= 2%).
+edges:
+  - subject: VendorErrorCode
+    predicate: mapsToTaxonomy
+    object: CanonicalFailure
+    provenance: infra-master-prompt
+  - subject: ATMDevice
+    predicate: triggersProposal
+    object: DispatchProposal
+    provenance: infra-master-prompt
+  - subject: ATMDevice
+    predicate: hasModule
+    object: ATMModule
+    provenance: pilot-spec-part-2
+  - subject: ATMDevice
+    predicate: locatedAt
+    object: Site
+    provenance: pilot-spec-part-2
+  - subject: DeviceStatusEvent
+    predicate: mappedToFailureClass
+    object: FailureClass
+    provenance: pilot-spec-part-2
+  - subject: DispatchProposal
+    predicate: coversTicket
+    object: ServiceTicket
+    provenance: pilot-spec-part-2
+  - subject: TamperIndicator
+    predicate: observedOnDevice
+    object: ATMDevice
+    provenance: pilot-spec-part-2

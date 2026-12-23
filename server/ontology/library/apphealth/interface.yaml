@@ -1,0 +1,14 @@
+namespace: apphealth
+interfaces:
+  - direction: export
+    concept: AlertGroup
+    handoff_field: alert_group
+    counterpart_agent: infra_rca
+    required: true
+    description: Exports grouped app-health alerts to infra_rca:Symptom via CW-INFRA-RCA-SYMPTOM.
+  - direction: export
+    concept: Finding
+    handoff_field: runbook_trigger_class
+    counterpart_agent: orchestrator
+    required: true
+    description: Exports corroborated Finding trigger class to signed Runbook applies_to via CW-APP-REM-FINDING.

@@ -98,6 +98,7 @@
 ## Crosswalks
 | ID | Source | Target | Relation | Status |
 |---|---|---|---|---|
+| `CW-ATM-LIQ-CASH` | `atmfleet.cash_level_etb` | `liquidity.atm_cash_etb` | `closeMatch` | **proposed** |
 | `CW-KNOW-LIQ-POLICYREF` | `knowledge.liquidity_clause_ref` | `liquidity.liquidity_policy_ref` | `closeMatch` | **approved** |
 | `CW-ORCH-LIQUIDITY-INTENT` | `orch.intent` | `liquidity.intent` | `exactMatch` | **approved** |
 | `CW-ORCH-LIQUIDITY-TW` | `orch.time_window_constraint` | `liquidity.time_window_constraint` | `exactMatch` | **approved** |

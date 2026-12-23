@@ -1,0 +1,14 @@
+namespace: remediation
+interfaces:
+  - direction: import
+    concept: Trigger
+    handoff_field: runbook_trigger_class
+    counterpart_agent: app_health
+    required: false
+    description: Receives ontology-bound Finding triggers from apphealth/dbhealth/infra_rca to select candidate Runbooks.
+  - direction: export
+    concept: Directive
+    handoff_field: directive_id
+    counterpart_agent: orchestrator
+    required: false
+    description: Exports signed Directive and ExecutionResult back to requesting incident workflows.

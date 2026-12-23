@@ -1,0 +1,257 @@
+workflow_id: remediation.handle_finding
+agent_id: execution_service
+title: Shared Remediation & Runbook Handling
+version: 2
+ontology_release_ref: remediation@1
+state_schema: contracts.RemediationDirectiveState
+state_keys:
+  - finding
+  - candidate_runbooks
+  - runbook_found
+  - parameters
+  - category
+  - risk_class
+  - policy_decision
+  - policy_allowed
+  - has_grant
+  - approval_ok
+  - execution_run
+  - verify_ok
+  - manual_outcome
+  - effectiveness
+  - verified
+budgets:
+  max_steps: 35
+  max_seconds: 90
+  max_tokens: 0
+  max_cost: CONFIG
+checkpoint: file_backed_dev
+entry: receive_finding
+nodes:
+  - id: receive_finding
+    label: Receive Finding (All Domains)
+    type: tool
+    tool: remediation.receive_finding
+    reads: [finding]
+    writes: [finding]
+    ontology:
+      concepts_in: [remediation:Trigger]
+      concepts_out: [remediation:Trigger]
+    timeout_s: 10
+  - id: select_candidate_runbooks
+    label: Select Signed Candidate Runbooks
+    type: rule
+    reads: [finding]
+    writes: [candidate_runbooks, runbook_found]
+    ontology:
+      concepts_in: [remediation:Trigger]
+      concepts_out: [remediation:Runbook]
+    timeout_s: 10
+  - id: open_missing_runbook_task
+    label: Open Missing Runbook Task
+    type: tool
+    tool: itsm.open_missing_runbook_task
+    reads: [finding]
+    writes: [manual_outcome]
+    timeout_s: 10
+  - id: parameterise_from_evidence
+    label: Parameterise Strictly From Evidence
+    type: rule
+    reads: [finding, candidate_runbooks]
+    writes: [parameters]
+    ontology:
+      concepts_in: [remediation:Runbook]
+      concepts_out: [remediation:Directive]
+    timeout_s: 10
+  - id: classify_category_and_risk
+    label: Classify Category & Highest Step Risk
+    type: rule
+    reads: [candidate_runbooks, parameters]
+    writes: [category, risk_class]
+    ontology:
+      concepts_in: [remediation:RunbookStep]
+      concepts_out: [remediation:RiskClass, remediation:Category]
+    timeout_s: 10
+  - id: policy_checks
+    label: Policy Checks (P-SEC-01, P-RB-01..04, P-ATM-01, P-DB-01)
+    type: rule
+    reads: [category, risk_class, parameters]
+    writes: [policy_decision, policy_allowed, has_grant]
+    ontology:
+      concepts_in: [remediation:RiskClass, remediation:Category, remediation:ChangeFreezeCalendar]
+      concepts_out: [remediation:PolicyDecision]
+    timeout_s: 10
+  - id: downgrade_to_guidance_only
+    label: Downgrade To Guidance Only (Policy Denied)
+    type: rule
+    reads: [policy_decision]
+    writes: [policy_decision]
+    timeout_s: 10
+  - id: category_is_security
+    label: Category == Security?
+    type: router
+    reads: [category]
+    writes: [category]
+    timeout_s: 5
+  - id: manual_analyst_guidance_only
+    label: Security -> Manual Analyst Guidance Only (P-SEC-01)
+    type: rule
+    reads: [category, parameters]
+    writes: [policy_decision]
+    ontology:
+      concepts_in: [remediation:Category]
+      concepts_out: [remediation:GuidanceStep]
+    timeout_s: 10
+  - id: risk_class
+    label: Risk Class Router (R0/R1 vs R2 vs R3)
+    type: router
+    reads: [risk_class, has_grant]
+    writes: [risk_class]
+    timeout_s: 5
+  - id: human_gate_maker_checker
+    label: R2 Maker-Checker Approval Gate
+    type: human_gate
+    reads: [parameters, policy_decision]
+    writes: [approval_ok]
+    ontology:
+      concepts_in: [remediation:Approval]
+      concepts_out: [remediation:Approval]
+    timeout_s: 30
+  - id: guided_manual_with_cab_reference
+    label: R3 Guided Manual With CAB Reference
+    type: rule
+    reads: [parameters]
+    writes: [policy_decision]
+    ontology:
+      concepts_in: [remediation:RiskClass]
+      concepts_out: [remediation:GuidanceStep]
+    timeout_s: 10
+  - id: submit_to_execution_service
+    label: Submit Signed Directive To Execution Service
+    type: tool
+    tool: execution.submit_signed_directive
+    reads: [parameters, approval_ok, has_grant]
+    writes: [execution_run]
+    ontology:
+      concepts_in: [remediation:Directive, remediation:AutomationGrant]
+      concepts_out: [remediation:ExecutionRun]
+    timeout_s: 30
+  - id: track_execution
+    label: Track Scoped Execution Run
+    type: tool
+    tool: execution.track_run
+    reads: [execution_run]
+    writes: [execution_run]
+    timeout_s: 20
+  - id: verify_outcome
+    label: Verify Post-Execution Outcome
+    type: tool
+    tool: execution.verify_outcome
+    reads: [execution_run]
+    writes: [verify_ok]
+    ontology:
+      concepts_in: [remediation:ExecutionRun]
+      concepts_out: [remediation:Verification]
+    timeout_s: 20
+  - id: rollback_per_runbook
+    label: Rollback Per Runbook
+    type: compensate
+    tool: execution.rollback
+    reads: [execution_run]
+    writes: [execution_run]
+    ontology:
+      concepts_in: [remediation:Rollback]
+      concepts_out: [remediation:Rollback]
+    timeout_s: 30
+  - id: escalate_to_owner
+    label: Escalate Failed Rollback/Verification To Owner
+    type: tool
+    tool: notify.escalate_owner
+    reads: [execution_run]
+    writes: [manual_outcome]
+    timeout_s: 15
+  - id: close_directive
+    label: Close Directive (Verified OK)
+    type: rule
+    reads: [execution_run, verify_ok]
+    writes: [manual_outcome]
+    timeout_s: 10
+  - id: present_guided_steps
+    label: Present Guided Steps To Human Operator
+    type: rule
+    reads: [policy_decision, parameters]
+    writes: [manual_outcome]
+    timeout_s: 10
+  - id: record_manual_outcome
+    label: Record Manual Execution Outcome
+    type: tool
+    tool: itsm.record_manual_outcome
+    reads: [manual_outcome]
+    writes: [manual_outcome]
+    timeout_s: 15
+  - id: learn_and_update_effectiveness
+    label: Update Runbook Effectiveness & MTTR
+    type: rule
+    reads: [manual_outcome, verify_ok]
+    writes: [effectiveness]
+    ontology:
+      concepts_in: [remediation:ExecutionRun]
+      concepts_out: [remediation:Effectiveness]
+    timeout_s: 10
+  - id: verify_and_audit
+    label: Verify Policy Invariants & Hash-Chain Audit
+    type: verifier
+    reads: [effectiveness, policy_decision]
+    writes: [verified]
+    ontology:
+      concepts_in: [remediation:PolicyDecision]
+      concepts_out: [remediation:Directive]
+    timeout_s: 15
+edges:
+  - { from: receive_finding, to: select_candidate_runbooks }
+  - { from: select_candidate_runbooks, to: open_missing_runbook_task, when: state.runbook_found != true, label: none found }
+  - { from: open_missing_runbook_task, to: manual_handling_needed }
+  - { from: select_candidate_runbooks, to: parameterise_from_evidence, when: state.runbook_found == true }
+  - { from: parameterise_from_evidence, to: classify_category_and_risk }
+  - { from: classify_category_and_risk, to: policy_checks }
+  - { from: policy_checks, to: downgrade_to_guidance_only, when: state.policy_allowed != true, label: denied }
+  - { from: policy_checks, to: category_is_security, when: state.policy_allowed == true }
+  - { from: downgrade_to_guidance_only, to: present_guided_steps }
+  - { from: category_is_security, to: manual_analyst_guidance_only, when: state.category == 'Security', label: yes }
+  - { from: category_is_security, to: risk_class, when: state.category != 'Security', label: no }
+  - { from: manual_analyst_guidance_only, to: present_guided_steps }
+  - { from: risk_class, to: submit_to_execution_service, when: state.risk_class == 'R0' or state.risk_class == 'R1' and state.has_grant == true, label: R0/R1 grant }
+  - { from: risk_class, to: human_gate_maker_checker, when: state.risk_class == 'R2', label: R2 }
+  - { from: risk_class, to: guided_manual_with_cab_reference, when: state.risk_class == 'R3', label: R3 }
+  - { from: human_gate_maker_checker, to: submit_to_execution_service }
+  - { from: guided_manual_with_cab_reference, to: present_guided_steps }
+  - { from: submit_to_execution_service, to: track_execution }
+  - { from: track_execution, to: verify_outcome }
+  - { from: verify_outcome, to: rollback_per_runbook, kind: error, when: state.verify_ok != true, label: failed }
+  - { from: rollback_per_runbook, to: escalate_to_owner, kind: compensation }
+  - { from: escalate_to_owner, to: learn_and_update_effectiveness }
+  - { from: verify_outcome, to: close_directive, when: state.verify_ok == true, label: ok }
+  - { from: close_directive, to: learn_and_update_effectiveness }
+  - { from: present_guided_steps, to: record_manual_outcome }
+  - { from: record_manual_outcome, to: learn_and_update_effectiveness }
+  - { from: learn_and_update_effectiveness, to: verify_and_audit }
+  - { from: verify_and_audit, to: directive_closed }
+interrupts:
+  - node: human_gate_maker_checker
+    role: Service Owner / Distinct-Role Approver
+    sla: PT30M
+    on_timeout: escalate_to_head_of_infra
+terminals:
+  - directive_closed
+  - manual_handling_needed
+guards:
+  max_loops: {}
+  kill_switch_every_node: true
+  forbid_tools:
+    - security.contain_*
+    - db.execute_arbitrary_sql
+    - runbook.create_freeform
+audit:
+  emit_on: [enter, exit, error]
+  include: [inputs_hash, outputs_hash, ontology_release_id]
+description: Part 6.1 remediation.handle_finding — security never reaches submit_to_execution_service (P-SEC-01); agent cannot create runbooks.

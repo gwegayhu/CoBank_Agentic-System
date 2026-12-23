@@ -85,6 +85,67 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplateDef[] = [
       { step_id: 's5', goal: 'Synthesize executive narrative with evidence claims', tool: 'model.synthesize', depends_on: ['s1', 's2', 's3', 's4'], expected_evidence: 'Verified AgentOutput' },
     ],
   },
+  {
+    id: 'outage_business_impact_explanation',
+    label: 'Outage Business Impact Explanation',
+    description: 'RCA + Service Impact + Payment Intelligence + Transaction Monitoring to tie technical failures to customers & value at risk.',
+    steps: [
+      { step_id: 's1', goal: 'Correlate alarm storm to root-candidate asset', tool: 'query.infra_incidents', depends_on: [], expected_evidence: 'Correlated incident graph' },
+      { step_id: 's2', goal: 'Map affected business services, branches & value at risk', tool: 'query.cmdb_services', depends_on: ['s1'], expected_evidence: 'Service impact table' },
+      { step_id: 's3', goal: 'Check active infrastructure & payment signals', tool: 'signal.list_active', depends_on: [], expected_evidence: 'Signal bus entries' },
+      { step_id: 's4', goal: 'Draft executive outage impact brief with approved runbook', tool: 'model.synthesize', depends_on: ['s1', 's2', 's3'], expected_evidence: 'Verified AgentOutput' },
+    ],
+  },
+  {
+    id: 'cyber_incident_briefing',
+    label: 'Cyber Incident Briefing (Restricted SOC)',
+    description: 'Threat Triage + Threat Intel + Identity Threat + IR Advisor + Knowledge policy (alert & recommend only, P-SEC-01).',
+    steps: [
+      { step_id: 's1', goal: 'Fetch restricted SOC incidents (RBAC gated)', tool: 'aml.check_guidance', depends_on: [], expected_evidence: 'OCSF restricted case' },
+      { step_id: 's2', goal: 'Inspect cyber signals & ATT&CK PROPOSED mappings', tool: 'signal.list_active', depends_on: [], expected_evidence: 'Cyber signal entries' },
+      { step_id: 's3', goal: 'Prepare manual SOC containment briefing (no automation)', tool: 'model.synthesize', depends_on: ['s1', 's2'], expected_evidence: 'Verified AgentOutput' },
+    ],
+  },
+  {
+    id: 'eod_batch_delay_analysis',
+    label: 'EOD Batch Delay Analysis',
+    description: 'Batch + DB Health + Settlement Monitoring + Reconciliation for COB SLA risk and lock-chain root causes.',
+    steps: [
+      { step_id: 's1', goal: 'Query batch SLA window & lock-chain blockers', tool: 'query.executive_snapshot', depends_on: [], expected_evidence: 'Batch Gantt & DB stats' },
+      { step_id: 's2', goal: 'Inspect batch.sla.at_risk & db.health.warning signals', tool: 'signal.list_active', depends_on: [], expected_evidence: 'Active signals' },
+      { step_id: 's3', goal: 'Synthesize recovery guidance & R0 diagnostic directive', tool: 'model.synthesize', depends_on: ['s1', 's2'], expected_evidence: 'Verified AgentOutput' },
+    ],
+  },
+  {
+    id: 'atm_availability_review',
+    label: 'ATM Availability Review',
+    description: 'ATM Fleet + Cash Flow + Branch Operations + Payment Intelligence separating power loss from hardware faults.',
+    steps: [
+      { step_id: 's1', goal: 'Pull ATM/POS availability & unmapped vendor code rate', tool: 'query.executive_snapshot', depends_on: [], expected_evidence: 'ATM fleet telemetry' },
+      { step_id: 's2', goal: 'Check atm.fleet.degraded signals', tool: 'signal.list_active', depends_on: [], expected_evidence: 'ATM signals' },
+      { step_id: 's3', goal: 'Synthesize batched dispatch & CIT cash-out plan', tool: 'model.synthesize', depends_on: ['s1', 's2'], expected_evidence: 'Verified AgentOutput' },
+    ],
+  },
+  {
+    id: 'release_regression_investigation',
+    label: 'Release Regression Investigation',
+    description: 'Release Intelligence + App Health + Transaction Monitoring correlating deployments against SLO burn.',
+    steps: [
+      { step_id: 's1', goal: 'Compare post-release SLO burn & error rates', tool: 'query.executive_snapshot', depends_on: [], expected_evidence: 'App SLO burn chart' },
+      { step_id: 's2', goal: 'Inspect app.slo.burn & change.high_risk signals', tool: 'signal.list_active', depends_on: [], expected_evidence: 'App/change signals' },
+      { step_id: 's3', goal: 'Prepare canary restart or rollback recommendation', tool: 'model.synthesize', depends_on: ['s1', 's2'], expected_evidence: 'Verified AgentOutput' },
+    ],
+  },
+  {
+    id: 'dr_readiness_report',
+    label: 'DR Readiness Report',
+    description: 'Resilience + DB Health + Compliance tracking measured RTO/RPO vs targets and overdue failover drills.',
+    steps: [
+      { step_id: 's1', goal: 'Evaluate primary-to-DR replication & RTO drill logs', tool: 'query.executive_snapshot', depends_on: [], expected_evidence: 'DR readiness table' },
+      { step_id: 's2', goal: 'Retrieve resilience & NBE continuity directives', tool: 'rag.search_docs', depends_on: [], expected_evidence: 'Authorized directives' },
+      { step_id: 's3', goal: 'Synthesize DR gap & remediation briefing', tool: 'model.synthesize', depends_on: ['s1', 's2'], expected_evidence: 'Verified AgentOutput' },
+    ],
+  },
 ];
 
 const traceBuffer: ExecutionTrace[] = [];
@@ -368,7 +429,7 @@ export async function runOrchestratedExecution(input: {
   // 4. SUFFICIENCY_CHECK (transparently note when uploaded documents have no relevant chunk)
   const replans = 0;
   if (retrievedChunks.length === 0) {
-    limitations.push('No matching uploaded document chunks found in Knowledge Intelligence for qualitative context; answer restricted strictly to live portal figures.');
+    limitations.push('No matching uploaded document chunks found in Knowledge Base for qualitative context; answer restricted strictly to live portal figures.');
   }
 
   // 5. SYNTHESIZE (Gemini with random untrusted-data boundary wrapper + degraded fallback)
@@ -469,7 +530,7 @@ FORMATTING RULES (STRICT):
         .map((r) => `• ${r.chunk.docTitle} (${r.chunk.version}, Chunk ${r.chunk.chunkIndex + 1}): ${r.chunk.text.slice(0, 220)}`)
         .join('\n')}`;
     } else {
-      answer += '\n\nNo matching uploaded document chunks were found for qualitative guidance. Please upload the relevant document in Knowledge Intelligence.';
+      answer += '\n\nNo matching uploaded document chunks were found for qualitative guidance. Please upload the relevant document in Knowledge Base.';
     }
   }
 

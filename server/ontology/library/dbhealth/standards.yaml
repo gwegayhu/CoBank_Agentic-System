@@ -1,0 +1,29 @@
+namespace: dbhealth
+standards:
+  - concept: Query
+    standard: OpenTelemetry
+    ref_id: OTel-DB-SemConv
+    standard_version: "1.x"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED OpenTelemetry database semantic convention anchor (literals masked).
+  - concept: RPO
+    standard: ISO-IEC
+    ref_id: ISO-22301-RPO-RTO
+    standard_version: "PROPOSED"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ISO/IEC recovery objective concepts for banking databases.
+  - concept: Finding
+    standard: ITIL
+    ref_id: ITIL-4-PM
+    standard_version: "4.0"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ITIL problem-management anchor.

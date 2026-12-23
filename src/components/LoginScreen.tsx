@@ -1,53 +1,93 @@
-import { useState } from 'react';
-import { ArrowRight, Lock, ShieldCheck, Building2, Users, Activity, Settings2 } from 'lucide-react';
-import type { UserRole } from '../types/banking';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, User, Users } from 'lucide-react';
+import { apiFetch } from '../lib/api';
 import { AgenticBankMark } from './BrandMarks';
 
 interface LoginScreenProps {
-  onLogin: (role: UserRole) => Promise<void>;
+  onLogin: (username: string, password: string) => Promise<void>;
   loading: boolean;
   error: string | null;
 }
 
-const ROLES: {
-  role: UserRole;
-  person: string;
-  title: string;
-  scope: string;
-  icon: typeof Building2;
-}[] = [
-  {
-    role: 'Executive (CEO Office)',
-    person: 'Sara Alemu',
-    title: 'Chief Executive Officer',
-    scope: 'Full executive cockpit, confidential RAG & approvals',
-    icon: Building2,
-  },
-  {
-    role: 'Operations Officer',
-    person: 'Dawit Bekele',
-    title: 'Head of Reconciliation',
-    scope: 'T24 / EthSwitch recon engine, exception queue & reports',
-    icon: Activity,
-  },
-  {
-    role: 'Risk & Compliance Officer',
-    person: 'Selamawit Girma',
-    title: 'Chief Risk Officer',
-    scope: 'ERM heatmap, AML link graph, credit & NBE directives',
-    icon: ShieldCheck,
-  },
-  {
-    role: 'Platform Administrator',
-    person: 'Yohannes Tesfaye',
-    title: 'Platform Architect',
-    scope: 'Multi-agent tree, connectors, licensing & audit logs',
-    icon: Settings2,
-  },
-];
+interface BootstrapStatus {
+  needsSetup: boolean;
+  departmentCount: number;
+  accountCount: number;
+}
 
 export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
-  const [selectedRole, setSelectedRole] = useState<UserRole>('Executive (CEO Office)');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [bootstrap, setBootstrap] = useState<BootstrapStatus | null>(null);
+  const [setupPassword, setSetupPassword] = useState('');
+  const [setupConfirm, setSetupConfirm] = useState('');
+  const [setupSubmitting, setSetupSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<BootstrapStatus>('/api/auth/bootstrap-status')
+      .then((res) => {
+        if (active) setBootstrap(res);
+      })
+      .catch(() => {
+        if (active) setBootstrap({ needsSetup: false, departmentCount: 15, accountCount: 15 });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSignIn(e: FormEvent) {
+    e.preventDefault();
+    setLocalError(null);
+    setNotice(null);
+    const trimmedUser = username.trim();
+    if (!trimmedUser || !password) {
+      setLocalError('Please enter both your username and password.');
+      return;
+    }
+    await onLogin(trimmedUser, password);
+  }
+
+  async function handleInitialSetup(e: FormEvent) {
+    e.preventDefault();
+    setLocalError(null);
+    setNotice(null);
+    if (setupPassword.length < 8) {
+      setLocalError('Initial password must be at least 8 characters long.');
+      return;
+    }
+    if (setupPassword !== setupConfirm) {
+      setLocalError('Passwords do not match.');
+      return;
+    }
+    setSetupSubmitting(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; updatedCount: number }>('/api/auth/setup', {
+        method: 'POST',
+        body: JSON.stringify({ password: setupPassword }),
+      });
+      setBootstrap((prev) =>
+        prev ? { ...prev, needsSetup: false } : { needsSetup: false, departmentCount: 15, accountCount: res.updatedCount }
+      );
+      setSetupPassword('');
+      setSetupConfirm('');
+      setNotice(
+        `Initial password saved for ${res.updatedCount} department accounts. Sign in with your username and password below.`
+      );
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Unable to complete initial password setup.');
+    } finally {
+      setSetupSubmitting(false);
+    }
+  }
+
+  const displayedError = localError || error;
+  const needsSetup = Boolean(bootstrap?.needsSetup);
 
   return (
     <div className="min-h-screen w-full grid lg:grid-cols-12 bg-[#210A33]">
@@ -89,8 +129,10 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
 
           <div className="mt-8 grid grid-cols-3 gap-6 border-t border-[#D4AF37]/35 pt-6">
             <div>
-              <div className="text-2xl font-bold text-[#F5D06B] tabular-nums">10</div>
-              <div className="text-xs text-purple-100/85 mt-0.5">Intelligence Areas</div>
+              <div className="text-2xl font-bold text-[#F5D06B] tabular-nums">
+                {bootstrap?.departmentCount ?? 15}
+              </div>
+              <div className="text-xs text-purple-100/85 mt-0.5">Departments Connected</div>
             </div>
             <div>
               <div className="text-2xl font-bold text-[#F5D06B] tabular-nums">13</div>
@@ -119,74 +161,168 @@ export function LoginScreen({ onLogin, loading, error }: LoginScreenProps) {
             <AgenticBankMark light />
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-medium text-[#1769AA] mb-2">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Authorized Workspace Access</span>
-          </div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#102F50]">
-            Sign in to Agentic Bank
-          </h2>
-          <p className="text-sm text-slate-600 mt-1.5">
-            Select a demonstration persona role to launch the unified banking console with server-enforced RBAC permissions.
-          </p>
-
-          <div className="mt-6 space-y-2.5">
-            {ROLES.map((item) => {
-              const Icon = item.icon;
-              const active = selectedRole === item.role;
-              return (
-                <button
-                  key={item.role}
-                  type="button"
-                  onClick={() => setSelectedRole(item.role)}
-                  className={`w-full text-left p-3.5 rounded-xl border transition-all duration-150 flex items-start gap-3 ${
-                    active
-                      ? 'bg-white border-[#1769AA] shadow-sm ring-2 ring-[#1769AA]/15'
-                      : 'bg-white/80 border-slate-200 hover:border-slate-300 hover:bg-white'
-                  }`}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                      active ? 'bg-[#1769AA] text-white' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#182536] truncate">
-                        {item.role}
-                      </span>
-                      <span className="text-xs text-slate-500 shrink-0">{item.person}</span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-snug">{item.scope}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {error && (
-            <div className="mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
-              {error}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-7 sm:p-8">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#5B32B0] mb-2">
+              {needsSetup ? <KeyRound className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+              <span>{needsSetup ? 'First-Time Account Setup' : 'Authorized Account Access'}</span>
             </div>
-          )}
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => onLogin(selectedRole)}
-            className="mt-6 w-full py-3 px-5 rounded-xl bg-[#102F50] hover:bg-[#1769AA] text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-          >
-            <span>{loading ? 'Authenticating session...' : 'Enter Workspace'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+            <h2 className="text-2xl font-bold tracking-tight text-[#1E153B]">
+              {needsSetup ? 'Set Initial Password' : 'Sign in'}
+            </h2>
+            <p className="text-sm text-slate-600 mt-1.5">
+              {needsSetup
+                ? `Initialize sign-in access for all ${bootstrap?.accountCount ?? 15} department accounts. Individual passwords can be updated later under Platform Administration.`
+                : 'Enter your department username and password to access the banking console.'}
+            </p>
 
-          <div className="mt-5 pt-4 border-t border-slate-200 flex items-center gap-2 text-xs text-slate-500">
-            <Users className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              All figures and banking connectors operate on synthetic demonstration data. No production bank systems are accessed.
-            </span>
+            {notice && (
+              <div className="mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            {displayedError && (
+              <div className="mt-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                {displayedError}
+              </div>
+            )}
+
+            {needsSetup ? (
+              <form onSubmit={handleInitialSetup} className="mt-6 space-y-4">
+                <div>
+                  <label
+                    htmlFor="setup-password"
+                    className="block text-xs font-semibold text-[#1E153B] mb-1.5"
+                  >
+                    Initial Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="setup-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={setupPassword}
+                      onChange={(e) => setSetupPassword(e.target.value)}
+                      placeholder="At least 8 characters"
+                      required
+                      minLength={8}
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-[#1E153B] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5B32B0]/25 focus:border-[#5B32B0]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="setup-confirm"
+                    className="block text-xs font-semibold text-[#1E153B] mb-1.5"
+                  >
+                    Confirm Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="setup-confirm"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={setupConfirm}
+                      onChange={(e) => setSetupConfirm(e.target.value)}
+                      placeholder="Re-enter password"
+                      required
+                      minLength={8}
+                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-[#1E153B] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5B32B0]/25 focus:border-[#5B32B0]"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={setupSubmitting}
+                  className="w-full py-2.5 px-5 rounded-xl bg-[#2D0E45] hover:bg-[#5B32B0] text-white text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {setupSubmitting ? 'Securing accounts...' : 'Activate Department Accounts'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleSignIn} className="mt-6 space-y-4">
+                <div>
+                  <label
+                    htmlFor="login-username"
+                    className="block text-xs font-semibold text-[#1E153B] mb-1.5"
+                  >
+                    Username
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="login-username"
+                      type="text"
+                      autoComplete="username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="Enter your username"
+                      required
+                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-[#1E153B] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5B32B0]/25 focus:border-[#5B32B0]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="block text-xs font-semibold text-[#1E153B] mb-1.5"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      required
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-[#1E153B] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5B32B0]/25 focus:border-[#5B32B0]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-2.5 px-5 rounded-xl bg-[#2D0E45] hover:bg-[#5B32B0] text-white text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {loading ? 'Signing in...' : 'Sign In'}
+                </button>
+              </form>
+            )}
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+              <Users className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Need an account or password reset? Contact your Platform Administrator.
+              </span>
+            </div>
           </div>
         </div>
       </div>

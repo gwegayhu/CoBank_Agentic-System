@@ -1,0 +1,47 @@
+namespace: cyber_triage
+labels:
+  - { concept: SecurityEvent, lang: en, script: Latn, label_type: pref, text: Security Event, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Entity, lang: en, script: Latn, label_type: pref, text: Entity, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: UserAccount, lang: en, script: Latn, label_type: pref, text: User Account, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: ServiceAccount, lang: en, script: Latn, label_type: pref, text: Service Account, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Host, lang: en, script: Latn, label_type: pref, text: Host, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: IPAddress, lang: en, script: Latn, label_type: pref, text: IP Address, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Domain, lang: en, script: Latn, label_type: pref, text: Domain, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Application, lang: en, script: Latn, label_type: pref, text: Application, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: DatabaseAccount, lang: en, script: Latn, label_type: pref, text: Database Account, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: DetectionRule, lang: en, script: Latn, label_type: pref, text: Detection Rule, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Detection, lang: en, script: Latn, label_type: pref, text: Detection, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: EntityBaseline, lang: en, script: Latn, label_type: pref, text: Entity Baseline, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: RiskScore, lang: en, script: Latn, label_type: pref, text: Risk Score, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: SecurityIncident, lang: en, script: Latn, label_type: pref, text: Security Incident, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: AttackTactic, lang: en, script: Latn, label_type: pref, text: ATT&CK Tactic, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: AttackTechnique, lang: en, script: Latn, label_type: pref, text: ATT&CK Technique, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: MitreTechniqueRef, lang: en, script: Latn, label_type: pref, text: MITRE Technique Reference, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: KillChainStage, lang: en, script: Latn, label_type: pref, text: Kill Chain Stage, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Indicator, lang: en, script: Latn, label_type: pref, text: Indicator, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: ThreatIntelSource, lang: en, script: Latn, label_type: pref, text: Threat Intel Source, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: AssetCriticality, lang: en, script: Latn, label_type: pref, text: Asset Criticality, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Tier1, lang: en, script: Latn, label_type: pref, text: Tier 1 Critical, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Tier2, lang: en, script: Latn, label_type: pref, text: Tier 2 High, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Tier3, lang: en, script: Latn, label_type: pref, text: Tier 3 Standard, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Tier4, lang: en, script: Latn, label_type: pref, text: Tier 4 Low, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Confidence, lang: en, script: Latn, label_type: pref, text: Confidence, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Severity, lang: en, script: Latn, label_type: pref, text: Severity, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: AnalystDecision, lang: en, script: Latn, label_type: pref, text: Analyst Decision, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: TruePositive, lang: en, script: Latn, label_type: pref, text: True Positive, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: FalsePositive, lang: en, script: Latn, label_type: pref, text: False Positive, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: BenignTruePositive, lang: en, script: Latn, label_type: pref, text: Benign True Positive, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: NeedsMoreInformation, lang: en, script: Latn, label_type: pref, text: Needs More Information, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: Escalated, lang: en, script: Latn, label_type: pref, text: Escalated, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: ContainmentOption, lang: en, script: Latn, label_type: pref, text: Containment Option (Analyst Manual), review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: ManualContainmentAdvice, lang: en, script: Latn, label_type: pref, text: Manual Containment Advice, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: EvidencePreservationItem, lang: en, script: Latn, label_type: pref, text: Evidence Preservation Item, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: ResponseSLA, lang: en, script: Latn, label_type: pref, text: Response SLA, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: RedactionRecord, lang: en, script: Latn, label_type: pref, text: Redaction Record, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  - { concept: PageEvent, lang: en, script: Latn, label_type: pref, text: Out-of-Band Page Event, review_status: approved, reviewer: SOC Lead, reviewed_on: "2026-12-23" }
+  # Staff-facing Ethiopian draft labels (pending native reviewer verification)
+  - { concept: SecurityIncident, lang: am, script: Ethi, label_type: pref, text: የደህንነት ክስተት (ውስን), review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: AnalystDecision, lang: am, script: Ethi, label_type: pref, text: የተንታኝ ውሳኔ, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: SecurityIncident, lang: om, script: Latn, label_type: pref, text: Mudannoo Nageenyaa, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: SecurityIncident, lang: ti, script: Ethi, label_type: pref, text: ናይ ድሕነት ጸገም, review_status: machine_draft, reviewer: null, reviewed_on: null }
+  - { concept: SecurityIncident, lang: so, script: Latn, label_type: pref, text: Dhacdo Amni, review_status: machine_draft, reviewer: null, reviewed_on: null }

@@ -1,0 +1,337 @@
+meta:
+  prefix: apphealth
+  agent_id: app_health
+  title: Application Health & Performance Ontology
+  base_iri: https://agenticbank.alta.et/ont/apphealth#
+  owner: VP Digital Channels
+  technical_owner: Digital SRE
+  status: active
+  version: 2
+  description: "Part 4 (apphealth): Services, SLI/SLO/ErrorBudget/BurnRate, GoldenSignals, Traces/Spans, Journeys, SyntheticProbes (test-identity guarded), closed FailureClass, and corroborated Findings."
+concepts:
+  - local_name: ServiceNode
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Application microservice, API gateway, or integration bridge monitored via OTel.
+    source: Infra Master Prompt §1 & §11
+  - local_name: Service
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Banking application service declaring tier, owner, and RTO.
+    source: Pilot Spec Part 4.2
+  - local_name: SLI
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Service Level Indicator measuring availability, latency, or correctness.
+    not_confused_with:
+      - concept: SLO
+        note: SLI is the metric; SLO is the target objective over a window.
+  - local_name: SLO
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Service Level Objective declaring objective, windowDays, and SLI definition.
+    not_confused_with:
+      - concept: SLI
+        note: SLO binds a numeric target and window to an SLI metric.
+  - local_name: ErrorBudget
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Remaining allowable unreliability margin derived from SLO over windowDays.
+  - local_name: BurnRate
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Rate of error-budget consumption across fast and slow configured windows.
+  - local_name: SLOBurnWindow
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Multi-window error-budget burn rate evaluation (e.g., 1h + 6h).
+    source: Infra Master Prompt §11
+  - local_name: GoldenSignal
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Core OTel/APM telemetry signal category.
+  - local_name: Latency
+    kind: enum_value
+    enum_group: GoldenSignal
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Time taken to serve a request (p50/p95/p99).
+  - local_name: Traffic
+    kind: enum_value
+    enum_group: GoldenSignal
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Request throughput demand arriving at the service.
+  - local_name: Errors
+    kind: enum_value
+    enum_group: GoldenSignal
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Rate of technically failing requests (distinct from business declines).
+  - local_name: Saturation
+    kind: enum_value
+    enum_group: GoldenSignal
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Utilization pressure on CPU, memory, threads, queues, or pools.
+  - local_name: Release
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Software release with version, timestamp, and change type.
+  - local_name: ReleaseEvent
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Production deployment correlated against post-release regressions.
+  - local_name: ReleaseCorrelation
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Look-back correlation linking a Finding to a Release with explicit confidence (not proven cause).
+  - local_name: Trace
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Distributed request trace linking spans across services.
+  - local_name: Span
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Individual timed operation inside a distributed Trace.
+  - local_name: ServiceDependency
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Runtime caller-to-callee dependency observed via traces/CMDB.
+  - local_name: CustomerJourney
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Synthetic end-to-end banking journey (e.g., Mobile P2P, ATM Withdrawal, USSD Balance).
+  - local_name: Journey
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Customer channel journey composed of sequential JourneySteps.
+  - local_name: JourneyStep
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Individual step inside a Journey served by a Service.
+  - local_name: SyntheticProbe
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Multi-vantage synthetic probe using a designated test identity tagged to exclude fraud/monitoring alerts.
+  - local_name: Regression
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Statistically significant degradation compared to seasonal baseline after a change.
+  - local_name: FailureClass
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Closed application failure taxonomy (Unknown permitted).
+  - local_name: CodeDefect
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Unhandled exception, logic regression, or defect introduced in code.
+  - local_name: ConfigError
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Misconfigured parameter, flag, endpoint, or timeout setting.
+  - local_name: DependencyFailure
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Downstream service, switch, or database dependency failing requests.
+  - local_name: CapacitySaturation
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Exhaustion of compute, memory, pool, or queue capacity under load.
+  - local_name: CertificateOrCredential
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Expired/invalid TLS certificate, API key, or service credential.
+  - local_name: DataIssue
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Schema mismatch, corrupt payload, or unexpected null/encoding condition.
+  - local_name: InfrastructureFault
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Underlying host, network, or storage fault degrading the service.
+  - local_name: ExternalPartner
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Third-party clearing, telecom, or partner API outage/latency.
+  - local_name: Unknown
+    kind: enum_value
+    enum_group: FailureClass
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Unclassified failure pending deeper evidence or trace inspection.
+  - local_name: Finding
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Corroborated application health finding emitted to remediation or RCA.
+  - local_name: AlertGroup
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Grouped app-health alert bundle exported to infra_rca:Symptom.
+  - local_name: Corroboration
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Evidence check requiring >=2 independent signals for findings above Sev3 unless hard failure.
+  - local_name: BatchJob
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Scheduled EOD/COB batch stream with SLA cutoff and idempotency flag.
+  # Object properties
+  - local_name: monitoredBy
+    kind: object_property
+    domain: ServiceNode
+    range: SLOBurnWindow
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Links service node to active SLO burn rule.
+  - local_name: impactedByRelease
+    kind: object_property
+    domain: ServiceNode
+    range: ReleaseEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Links observed SLO burn to recent release.
+  - local_name: hasSLO
+    kind: object_property
+    domain: Service
+    range: SLO
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Declares governing SLO for a Service.
+  - local_name: measuredBy
+    kind: object_property
+    domain: SLO
+    range: SLI
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Links SLO target to underlying SLI measurement.
+  - local_name: comprisesStep
+    kind: object_property
+    domain: Journey
+    range: JourneyStep
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Journey contains ordered JourneySteps.
+  - local_name: exercisesJourney
+    kind: object_property
+    domain: SyntheticProbe
+    range: Journey
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Synthetic probe executes a tagged non-production Journey.
+  - local_name: correlatedWithRelease
+    kind: object_property
+    domain: Finding
+    range: Release
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Associates Finding with recent Release at stated confidence.
+  # Datatype properties
+  - local_name: burnRate
+    kind: data_property
+    domain: BurnRate
+    range: xsd:decimal
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Ratio of observed error rate to allowable SLO error budget rate.
+  - local_name: p95LatencyMs
+    kind: data_property
+    domain: SLI
+    range: xsd:decimal
+    unit: ms
+    status: active
+    valid_from: 2026-12-23
+    definition_en: 95th percentile service response latency in milliseconds.
+edges:
+  - subject: ServiceNode
+    predicate: monitoredBy
+    object: SLOBurnWindow
+    provenance: infra-master-prompt
+  - subject: ServiceNode
+    predicate: impactedByRelease
+    object: ReleaseEvent
+    provenance: infra-master-prompt
+  - subject: Service
+    predicate: hasSLO
+    object: SLO
+    provenance: pilot-spec-part-4
+  - subject: SLO
+    predicate: measuredBy
+    object: SLI
+    provenance: pilot-spec-part-4
+  - subject: Journey
+    predicate: comprisesStep
+    object: JourneyStep
+    provenance: pilot-spec-part-4
+  - subject: SyntheticProbe
+    predicate: exercisesJourney
+    object: Journey
+    provenance: pilot-spec-part-4
+  - subject: Finding
+    predicate: correlatedWithRelease
+    object: Release
+    provenance: pilot-spec-part-4

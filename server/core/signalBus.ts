@@ -89,3 +89,70 @@ publishSignal({
   dedupe_key: 'init-credit-84923',
   ttl_seconds: 86400 * 7,
 });
+publishSignal({
+  type: 'infra.incident.opened',
+  version: 1,
+  subject: { incident_id: 'INC-2026-4101', root_asset: 'core-sw-addis-01' },
+  severity: 'critical',
+  payload: { collapsed_alarms: 19, affected_services: ['core-banking', 'atm-network', 'mobile-banking'] },
+  evidence_ids: ['EVD-INFRA-RCA-01'],
+  producer: 'agent-infra-rca',
+  dedupe_key: 'init-infra-inc-4101',
+  ttl_seconds: 86400 * 7,
+});
+publishSignal({
+  type: 'atm.fleet.degraded',
+  version: 1,
+  subject: { region: 'Addis Central & Adama', vendor_cluster: 'multi-vendor' },
+  severity: 'high',
+  payload: { availability_pct: 91.4, power_loss_sites: 7, hardware_faults: 5, cash_out_imminent: 9 },
+  evidence_ids: ['EVD-ATM-FLEET-01'],
+  producer: 'agent-atm-fleet',
+  dedupe_key: 'init-atm-degraded-01',
+  ttl_seconds: 86400 * 7,
+});
+publishSignal({
+  type: 'db.health.warning',
+  version: 1,
+  subject: { database: 't24-core-replica-02', tablespace: 'TBS_TXN_HIST' },
+  severity: 'high',
+  payload: { replication_lag_s: 42.6, tablespace_pct: 88.4, lock_waiters: 14 },
+  evidence_ids: ['EVD-DB-HEALTH-01'],
+  producer: 'agent-db-health',
+  dedupe_key: 'init-db-warn-01',
+  ttl_seconds: 86400 * 7,
+});
+publishSignal({
+  type: 'batch.sla.at_risk',
+  version: 1,
+  subject: { batch_id: 'EOD-COB-2026-12-23', stage: 'INTEREST_ACCRUAL' },
+  severity: 'high',
+  payload: { projected_finish: '06:42', sla_cutoff: '06:00', delay_min: 42 },
+  evidence_ids: ['EVD-BATCH-01'],
+  producer: 'agent-batch-intel',
+  dedupe_key: 'init-batch-sla-01',
+  ttl_seconds: 86400 * 7,
+});
+publishSignal({
+  type: 'app.slo.burn',
+  version: 1,
+  subject: { service: 'mobile-banking-api', release: 'v4.12.3' },
+  severity: 'high',
+  payload: { burn_rate_1h: 6.4, error_rate_pct: 2.38, p95_ms: 1840 },
+  evidence_ids: ['EVD-APP-SLO-01'],
+  producer: 'agent-app-health',
+  dedupe_key: 'init-app-slo-01',
+  ttl_seconds: 86400 * 7,
+});
+publishSignal({
+  type: 'cyber.credential_attack',
+  version: 1,
+  subject: { incident_id: 'SOC-2026-901', vector: 'Password Spraying + Impossible Travel', classification: 'restricted' },
+  severity: 'critical',
+  payload: { restricted: true, mitre_technique: 'T1110.003', status: 'PROPOSED_MAPPING', targeted_accounts: 38 },
+  evidence_ids: ['EVD-SEC-901'],
+  producer: 'agent-cyber-triage',
+  dedupe_key: 'init-cyber-901',
+  ttl_seconds: 86400 * 7,
+});
+

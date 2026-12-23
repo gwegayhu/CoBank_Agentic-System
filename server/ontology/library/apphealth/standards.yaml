@@ -1,0 +1,38 @@
+namespace: apphealth
+standards:
+  - concept: GoldenSignal
+    standard: OpenTelemetry
+    ref_id: OTel-HTTP-RPC-SemConv
+    standard_version: "1.x"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED OpenTelemetry semantic conventions for latency, traffic, errors, and saturation.
+  - concept: SLO
+    standard: SRE-Workbook
+    ref_id: SLI-SLO-ErrorBudget
+    standard_version: "PROPOSED"
+    match_type: closeMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED SRE multi-window burn-rate and error-budget concepts.
+  - concept: Service
+    standard: ITIL
+    ref_id: ITIL-4-Service
+    standard_version: "4.0"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ITIL service concept alignment.
+  - concept: Journey
+    standard: ISO8583
+    ref_id: Card-Auth-Journey
+    standard_version: "PROPOSED"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ISO 8583 card authorisation journey alignment where applicable.

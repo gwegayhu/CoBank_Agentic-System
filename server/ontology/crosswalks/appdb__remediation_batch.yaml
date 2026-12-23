@@ -1,0 +1,46 @@
+description: "Part E crosswalk: apphealth/dbhealth -> remediation runbook triggers, batch -> Treasury/Reconciliation"
+crosswalks:
+  - id: CW-APP-REM-FINDING
+    source_ns: apphealth
+    source_concept: Finding
+    source_field: runbook_trigger_class
+    target_ns: orch
+    target_concept: ExecutionRecord
+    target_field: runbook_applies_to
+    relation: closeMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Finding class concept maps to signed Runbook applies_to; security category strictly denied (P-SEC-01).
+    transform:
+      type: prefix
+      prefix: "rb:"
+    test_fixture:
+      input: slo_burn_fast
+      expected: rb:slo_burn_fast
+  - id: CW-BATCH-TREASURY-SLA
+    source_ns: dbhealth
+    source_concept: BatchOverrun
+    source_field: batch_sla_at_risk
+    target_ns: recon
+    target_concept: BatchWindow
+    target_field: upstream_sla_signal
+    relation: relatedMatch
+    status: proposed
+    approved_by: null
+    approved_on: null
+    notes: Maps batch.sla.at_risk affected files/windows to Treasury and Reconciliation settlement schedules.
+    transform:
+      type: wrap_object
+    test_fixture:
+      input:
+        signal: batch.sla.at_risk
+        job_id: BAT-EOD-02
+        delay_min: 42
+      expected:
+        value:
+          signal: batch.sla.at_risk
+          job_id: BAT-EOD-02
+          delay_min: 42
+        source_ns: dbhealth
+        crosswalk_id: CW-BATCH-TREASURY-SLA

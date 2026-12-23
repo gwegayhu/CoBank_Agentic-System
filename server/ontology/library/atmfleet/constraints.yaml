@@ -1,0 +1,105 @@
+namespace: atmfleet
+constraints:
+  - id: ATM-C01
+    concept: DeviceState
+    kind: enum
+    severity: block
+    message_key: atm.invalid_device_state
+    description: DeviceState must belong to closed enum InService|InServiceLimited|OutOfService|Offline|Maintenance|Unknown.
+    spec:
+      field: device_state
+      enum_group: DeviceState
+    violating_fixture:
+      device_state: BrokenMaybe
+  - id: ATM-C02
+    concept: DeviceState
+    kind: dependency
+    severity: block
+    message_key: atm.telemetry_gap_must_be_unknown
+    description: A telemetry gap must yield DeviceState = Unknown, never OutOfService or PowerLoss without power signal.
+    spec:
+      when_field: telemetry_gap
+      when_values: [true]
+      require_field: device_state
+      require_values: [Unknown]
+    violating_fixture:
+      telemetry_gap: true
+      device_state: PowerLoss
+  - id: ATM-C03
+    concept: VendorCodeMapping
+    kind: requires_evidence
+    severity: block
+    message_key: atm.mapping_requires_verified_by
+    description: Every mapped vendor code requires vendor, model, firmwareRange, canonicalClass, and verifiedBy provenance.
+    spec:
+      field: verified_by
+    violating_fixture:
+      vendor_code: "E-991"
+      canonical_class: CashDispenserFault
+      verified_by: ""
+  - id: ATM-C04
+    concept: ATMDevice
+    kind: negative
+    severity: block
+    message_key: atm.command_allow_list_only
+    description: P-ATM-01 forbids agents from sending cash, configuration, or security-setting commands remotely.
+    spec:
+      field: command
+      forbidden_patterns:
+        - "change_cash"
+        - "update_config"
+        - "security_setting"
+        - "direct_lock"
+    violating_fixture:
+      command: "atm.change_cash_config"
+  - id: ATM-C05
+    concept: TamperIndicator
+    kind: dependency
+    severity: block
+    message_key: atm.tamper_recommend_only
+    description: TamperIndicator handling is restricted and recommend-only; never an automatic device lock or block (P-SEC-01).
+    spec:
+      when_field: signal_kind
+      when_values: [tamper]
+      require_field: execution_mode
+      require_values: [recommend_only]
+    violating_fixture:
+      signal_kind: tamper
+      execution_mode: auto_lock_device
+  - id: ATM-C06
+    concept: RootCauseSplit
+    kind: requires_evidence
+    severity: block
+    message_key: atm.split_requires_deciding_signal
+    description: RootCauseSplit requires evidence of the deciding signal (power telemetry, link state, error sequence, or host response).
+    spec:
+      field: deciding_signal
+    violating_fixture:
+      cause: PowerLoss
+      deciding_signal: null
+  - id: ATM-C07
+    concept: CashLevel
+    kind: unit
+    severity: block
+    message_key: atm.cash_requires_currency
+    description: Cash amounts must declare ISO 4217 currency (ETB default) and denomination.
+    spec:
+      field: currency
+      allowed_units: [ETB, USD, EUR, GBP]
+    violating_fixture:
+      cash_amount: 420000
+      currency: UNKNOWN_CURR
+  - id: ATM-C08
+    concept: DispatchProposal
+    kind: dependency
+    severity: block
+    message_key: atm.dispatch_requires_approval
+    description: DispatchProposal requires dispatcher human approval before any external notification to field teams.
+    spec:
+      when_field: notification_sent
+      when_values: [true]
+      require_field: dispatcher_approved
+      require_values: [true]
+    violating_fixture:
+      notification_sent: true
+      dispatcher_approved: false

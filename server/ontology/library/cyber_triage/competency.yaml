@@ -1,0 +1,92 @@
+namespace: cyber_triage
+competency_questions:
+  - id: CYB-CQ-01
+    text: Which Entity subclasses are tracked for risk scoring and UEBA?
+    query_spec:
+      type: subclasses_of
+      concept: Entity
+    expected:
+      min_count: 7
+      contains: [UserAccount, ServiceAccount, Host, IPAddress, Domain, Application, DatabaseAccount]
+  - id: CYB-CQ-02
+    text: What AnalystDecision dispositions govern incident closure?
+    query_spec:
+      type: enum_members
+      enum_group: AnalystDecision
+    expected:
+      contains: [TruePositive, FalsePositive, BenignTruePositive, NeedsMoreInformation, Escalated]
+  - id: CYB-CQ-03
+    text: Is AutoContainmentAction absent from the cyber_triage ontology (structural P-SEC-01 guard)?
+    query_spec:
+      type: not_exists_concept
+      concept: AutoContainmentAction
+    expected:
+      ok: true
+  - id: CYB-CQ-04
+    text: Are IsolateHost and DisableAccount modelled as ContainmentOption individuals?
+    query_spec:
+      type: has_individual
+      concept: IsolateHost
+      parent: ContainmentOption
+    expected:
+      ok: true
+  - id: CYB-CQ-05
+    text: Does a blocking constraint force ContainmentOption.executionMode = analystManual?
+    query_spec:
+      type: has_constraint
+      concept: ContainmentOption
+      constraint_kind: dependency
+    expected:
+      min_count: 1
+  - id: CYB-CQ-06
+    text: Does a blocking constraint require AnalystDecision before closing high/critical incidents?
+    query_spec:
+      type: has_constraint
+      concept: SecurityIncident
+      constraint_kind: dependency
+    expected:
+      min_count: 1
+  - id: CYB-CQ-07
+    text: Are FalsePositive and BenignTruePositive guarded against conflation?
+    query_spec:
+      type: ambiguity_pair
+      concept: FalsePositive
+      pair_with: BenignTruePositive
+    expected:
+      ok: true
+  - id: CYB-CQ-08
+    text: Are Severity and Confidence guarded against conflation?
+    query_spec:
+      type: ambiguity_pair
+      concept: Severity
+      pair_with: Confidence
+    expected:
+      ok: true
+  - id: CYB-CQ-09
+    text: Does cyber_triage declare a minimal restricted export to scamintake?
+    query_spec:
+      type: has_interface
+      direction: export
+      handoff_field: credential_attack_summary
+    expected:
+      min_count: 1
+  - id: CYB-CQ-10
+    text: Are RedactionRecord and PageEvent concepts present?
+    query_spec:
+      type: has_concept
+      concept: RedactionRecord
+    expected:
+      ok: true
+  - id: CYB-CQ-11
+    text: Are PROPOSED ATT&CK/OCSF/NIST/ISO27001 standards anchors attached?
+    query_spec:
+      type: has_standard_ref
+    expected:
+      min_count: 4
+  - id: CYB-CQ-12
+    text: Are draft local-language staff labels present (Amharic)?
+    query_spec:
+      type: has_label_lang
+      lang: am
+    expected:
+      min_count: 2

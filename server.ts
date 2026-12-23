@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import crypto from 'crypto';
+import http from 'http';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -7,6 +8,20 @@ import { z } from 'zod';
 import { createServer as createViteServer } from 'vite';
 import type { AuthUser, KnowledgeDocument, UserRole } from './src/types/banking.ts';
 import { appendAudit, generateExecutionId, loadDb, saveDb, verifyAuditChain } from './server/store.ts';
+import {
+  authenticateUser,
+  BANKING_DEPARTMENTS,
+  changeOwnPassword,
+  createUserAccount,
+  deleteUserAccount,
+  getBootstrapStatus,
+  getUserRecordById,
+  initializeDepartmentPasswords,
+  listPublicUsers,
+  normalizeUsername,
+  toPublicUser,
+  updateUserAccount,
+} from './server/auth/usersStore.ts';
 import { runAgentPrompt, stripMarkdownSymbols } from './server/gemini.ts';
 import {
   ensureAllDocumentsIndexed,
@@ -20,6 +35,7 @@ import {
 } from './server/knowledge/vectorStore.ts';
 import { listTraces, runOrchestratedExecution, WORKFLOW_TEMPLATES } from './server/core/engine.ts';
 import {
+  canAccessSecurityRestricted,
   getGlobalKillSwitch,
   listAutonomyGrants,
   setAgentKillSwitch,
@@ -27,6 +43,25 @@ import {
   updateAutonomyLevel,
   verifyMakerChecker,
 } from './server/core/policyEngine.ts';
+import { generateSyntheticTelemetryScenario, sanitiseTelemetryText } from './server/domains/infraTelemetry.ts';
+import { getInfraAndAppDbOverview, getRestrictedSocIncidents } from './server/domains/detectionEngine.ts';
+import {
+  approveDirectiveMakerChecker,
+  executeDirective,
+  getExecutionState,
+  setCategoryKillSwitch,
+  setChangeFreeze,
+  setExecutionGlobalKillSwitch,
+  toggleGrantRevoked,
+} from './server/domains/executionService.ts';
+import { runInfraAcceptanceTests } from './server/domains/infraTests.ts';
+import { filterPilotReportForUser, runPilotSuiteEval } from './server/domains/pilotEvals.ts';
+import {
+  AGENT_SPECS_CATALOG,
+  getExtendedAppDbData,
+  getExtendedCyberData,
+  getExtendedInfraData,
+} from './server/domains/agentSpecsData.ts';
 import { listSignals } from './server/core/signalBus.ts';
 import { runGoldenReconciliation } from './server/domains/reconEngine.ts';
 import {
@@ -119,57 +154,22 @@ import { validateWorkflowSpec } from './server/workflows/spec.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
 
-const PERSONA_USERS: Record<UserRole, AuthUser> = {
-  'Executive (CEO Office)': {
-    id: 'usr-ceo',
-    name: 'Sara Alemu',
-    email: 'sara.alemu@agenticbank.example',
-    role: 'Executive (CEO Office)',
-    department: 'Executive Office',
-    title: 'Chief Executive Officer',
-    avatarUrl: '/src/assets/images/avatar_sara_alemu_1797792767035.jpg',
-    permissions: ['*'],
-  },
-  'Operations Officer': {
-    id: 'usr-ops',
-    name: 'Dawit Bekele',
-    email: 'dawit.bekele@agenticbank.example',
-    role: 'Operations Officer',
-    department: 'Operations & Reconciliation',
-    title: 'Head of Reconciliation',
-    avatarUrl: '/src/assets/images/avatar_dawit_bekele_1797792768957.jpg',
-    permissions: ['executive', 'operations', 'knowledge', 'copilot', 'reports'],
-  },
-  'Risk & Compliance Officer': {
-    id: 'usr-risk',
-    name: 'Selamawit Girma',
-    email: 'selam.girma@agenticbank.example',
-    role: 'Risk & Compliance Officer',
-    department: 'Enterprise Risk & AML',
-    title: 'Chief Risk Officer',
-    avatarUrl: '/src/assets/images/avatar_sara_alemu_1797792767035.jpg',
-    permissions: ['executive', 'risk', 'fraud', 'credit', 'regulatory', 'knowledge', 'copilot', 'reports'],
-  },
-  'Platform Administrator': {
-    id: 'usr-admin',
-    name: 'Yohannes Tesfaye',
-    email: 'yohannes.t@agenticbank.example',
-    role: 'Platform Administrator',
-    department: 'Enterprise AI Platform',
-    title: 'Platform Architect',
-    avatarUrl: '/src/assets/images/avatar_dawit_bekele_1797792768957.jpg',
-    permissions: ['*'],
-  },
-};
-
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const SESSIONS_FILE = path.resolve(process.cwd(), 'data', 'sessions.json');
 
 interface StoredSession {
+  userId?: string;
   role: UserRole;
   createdAt: number;
   expiresAt: number;
 }
+
+const VALID_ROLES: UserRole[] = [
+  'Executive (CEO Office)',
+  'Operations Officer',
+  'Risk & Compliance Officer',
+  'Platform Administrator',
+];
 
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -186,7 +186,9 @@ function loadSessions(): Map<string, StoredSession> {
           entry &&
           typeof entry.expiresAt === 'number' &&
           entry.expiresAt > now &&
-          Object.prototype.hasOwnProperty.call(PERSONA_USERS, entry.role)
+          typeof entry.userId === 'string' &&
+          entry.userId.length > 0 &&
+          VALID_ROLES.includes(entry.role)
         ) {
           map.set(tokenHash, entry);
         }
@@ -227,12 +229,60 @@ function issueToken(user: AuthUser): string {
   const token = crypto.randomBytes(32).toString('base64url');
   const now = Date.now();
   activeSessions.set(hashToken(token), {
+    userId: user.id,
     role: user.role,
     createdAt: now,
     expiresAt: now + SESSION_TTL_MS,
   });
   persistSessions(activeSessions);
   return token;
+}
+
+function revokeUserSessions(userId: string, exceptHash?: string) {
+  let changed = false;
+  for (const [tokenHash, entry] of activeSessions.entries()) {
+    if (entry.userId === userId && tokenHash !== exceptHash) {
+      activeSessions.delete(tokenHash);
+      changed = true;
+    }
+  }
+  if (changed) {
+    persistSessions(activeSessions);
+  }
+}
+
+// Lightweight in-memory failed login throttling (per username + IP)
+const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 10;
+const loginFailures = new Map<string, { count: number; resetAt: number }>();
+
+function getLoginThrottleKey(req: Request, username: string): string {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  return `${ip}::${normalizeUsername(username)}`;
+}
+
+function isLoginThrottled(key: string): boolean {
+  const rec = loginFailures.get(key);
+  if (!rec) return false;
+  if (Date.now() > rec.resetAt) {
+    loginFailures.delete(key);
+    return false;
+  }
+  return rec.count >= LOGIN_MAX_FAILURES;
+}
+
+function recordLoginFailure(key: string) {
+  const now = Date.now();
+  const rec = loginFailures.get(key);
+  if (!rec || now > rec.resetAt) {
+    loginFailures.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+  } else {
+    rec.count += 1;
+  }
+}
+
+function clearLoginFailure(key: string) {
+  loginFailures.delete(key);
 }
 
 interface AuthedRequest extends Request {
@@ -249,7 +299,7 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
   const token = auth.slice(7).trim();
   const tokenHash = hashToken(token);
   const session = activeSessions.get(tokenHash);
-  if (!session || session.expiresAt <= Date.now()) {
+  if (!session || session.expiresAt <= Date.now() || !session.userId) {
     if (session) {
       activeSessions.delete(tokenHash);
       persistSessions(activeSessions);
@@ -257,8 +307,23 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
     res.status(401).json({ error: 'Session expired or invalid.' });
     return;
   }
-  req.user = PERSONA_USERS[session.role];
+  const record = getUserRecordById(session.userId);
+  if (!record || !record.active) {
+    activeSessions.delete(tokenHash);
+    persistSessions(activeSessions);
+    res.status(401).json({ error: 'Account is inactive or no longer exists.' });
+    return;
+  }
+  req.user = toPublicUser(record);
   req.sessionHash = tokenHash;
+  next();
+}
+
+function requirePlatformAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  if (!req.user || req.user.role !== 'Platform Administrator') {
+    res.status(403).json({ error: 'Platform Administrator access is required for user management.' });
+    return;
+  }
   next();
 }
 
@@ -311,7 +376,38 @@ app.use((_req, res, next) => {
 });
 
 // ---- Auth Routes ----
-const demoLoginSchema = z.object({
+const loginSchema = z.object({
+  username: z.string().trim().min(2).max(64),
+  password: z.string().min(1).max(200),
+});
+
+const setupSchema = z.object({
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters.').max(200),
+});
+
+const createUserSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(50)
+    .regex(/^[a-zA-Z0-9._-]+$/, 'Username may contain only letters, numbers, dots, underscores, and hyphens.'),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
+  phone: z
+    .string()
+    .trim()
+    .min(7)
+    .max(30)
+    .regex(/^[+0-9()\s-]+$/, 'Enter a valid phone number.'),
+  email: z.string().trim().email().max(120).optional().or(z.literal('')),
+  department: z.string().trim().min(2).max(100),
+  title: z.string().trim().max(100).optional(),
   role: z.enum([
     'Executive (CEO Office)',
     'Operations Officer',
@@ -320,13 +416,87 @@ const demoLoginSchema = z.object({
   ]),
 });
 
-app.post('/api/auth/demo', (req, res) => {
-  const parsed = demoLoginSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid persona role.' });
+const updateUserSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z
+    .string()
+    .trim()
+    .min(7)
+    .max(30)
+    .regex(/^[+0-9()\s-]+$/, 'Enter a valid phone number.')
+    .optional(),
+  email: z.string().trim().email().max(120).optional(),
+  department: z.string().trim().min(2).max(100).optional(),
+  title: z.string().trim().min(2).max(100).optional(),
+  role: z
+    .enum([
+      'Executive (CEO Office)',
+      'Operations Officer',
+      'Risk & Compliance Officer',
+      'Platform Administrator',
+    ])
+    .optional(),
+  active: z.boolean().optional(),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(200).optional(),
+});
+
+app.get('/api/auth/bootstrap-status', (_req, res) => {
+  res.json(getBootstrapStatus());
+});
+
+app.post('/api/auth/setup', (req, res) => {
+  const status = getBootstrapStatus();
+  if (!status.needsSetup) {
+    res.status(409).json({ error: 'Initial account setup has already been completed. Please sign in with your username and password.' });
     return;
   }
-  const user = PERSONA_USERS[parsed.data.role];
+  const parsed = setupSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Password must be at least 8 characters.' });
+    return;
+  }
+  try {
+    const { updatedCount, adminUser } = initializeDepartmentPasswords(parsed.data.password);
+    const db = loadDb();
+    appendAudit(db, {
+      actor: adminUser.name,
+      role: adminUser.role,
+      action: 'INITIAL_ACCOUNTS_SECURED',
+      domain: 'IAM',
+      target: 'Department User Directory',
+      outcome: 'Success',
+      detail: `Initialized scrypt password hashes for ${updatedCount} department accounts during first-run setup.`,
+    });
+    saveDb(db);
+    res.json({ ok: true, updatedCount });
+  } catch (err) {
+    res.status(409).json({ error: err instanceof Error ? err.message : 'Unable to complete initial setup.' });
+  }
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const status = getBootstrapStatus();
+  if (status.needsSetup) {
+    res.status(403).json({ error: 'Complete initial password setup before signing in.' });
+    return;
+  }
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Enter both username and password.' });
+    return;
+  }
+  const throttleKey = getLoginThrottleKey(req, parsed.data.username);
+  if (isLoginThrottled(throttleKey)) {
+    res.status(429).json({ error: 'Too many failed sign-in attempts. Please wait a few minutes and try again.' });
+    return;
+  }
+  const user = authenticateUser(parsed.data.username, parsed.data.password);
+  if (!user) {
+    recordLoginFailure(throttleKey);
+    res.status(401).json({ error: 'Invalid username or password.' });
+    return;
+  }
+  clearLoginFailure(throttleKey);
   const token = issueToken(user);
   const db = loadDb();
   appendAudit(db, {
@@ -336,10 +506,36 @@ app.post('/api/auth/demo', (req, res) => {
     domain: 'IAM',
     target: 'Agentic Bank Console',
     outcome: 'Success',
-    detail: `Signed in via demonstration workspace role (${user.role}).`,
+    detail: `Signed in as ${user.username} (${user.department} · ${user.role}).`,
   });
   saveDb(db);
   res.json({ token, user });
+});
+
+app.post('/api/auth/change-password', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Provide current and new passwords.' });
+    return;
+  }
+  try {
+    const updated = changeOwnPassword(req.user!.id, parsed.data.currentPassword, parsed.data.newPassword);
+    revokeUserSessions(updated.id, req.sessionHash);
+    const db = loadDb();
+    appendAudit(db, {
+      actor: updated.name,
+      role: updated.role,
+      action: 'USER_PASSWORD_CHANGED',
+      domain: 'IAM',
+      target: updated.username || updated.id,
+      outcome: 'Success',
+      detail: `User changed their own password and revoked other active sessions.`,
+    });
+    saveDb(db);
+    res.json({ ok: true, user: updated });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update password.' });
+  }
 });
 
 app.post('/api/auth/logout', requireAuth, (req: AuthedRequest, res) => {
@@ -356,6 +552,94 @@ app.get('/api/bootstrap', requireAuth, (req: AuthedRequest, res) => {
     user: req.user,
     snapshot: sanitizeRoleView(db, req.user!),
   });
+});
+
+// ---- Admin User Management Routes (Platform Administrator only) ----
+app.get('/api/admin/users', requireAuth, requirePlatformAdmin, (_req: AuthedRequest, res) => {
+  res.json({
+    users: listPublicUsers(),
+    departments: BANKING_DEPARTMENTS,
+  });
+});
+
+app.post('/api/admin/users', requireAuth, requirePlatformAdmin, (req: AuthedRequest, res) => {
+  const parsed = createUserSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid user account details.' });
+    return;
+  }
+  try {
+    const created = createUserAccount({
+      ...parsed.data,
+      email: parsed.data.email || undefined,
+    });
+    const db = loadDb();
+    appendAudit(db, {
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'USER_ACCOUNT_CREATED',
+      domain: 'IAM',
+      target: created.username || created.id,
+      outcome: 'Success',
+      detail: `Created account for ${created.name} (${created.department} · ${created.role}).`,
+    });
+    saveDb(db);
+    res.status(201).json({ user: created, users: listPublicUsers() });
+  } catch (err) {
+    res.status(409).json({ error: err instanceof Error ? err.message : 'Unable to create user account.' });
+  }
+});
+
+app.patch('/api/admin/users/:id', requireAuth, requirePlatformAdmin, (req: AuthedRequest, res) => {
+  const parsed = updateUserSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid account update.' });
+    return;
+  }
+  try {
+    const updated = updateUserAccount(req.params.id, parsed.data, req.user!.id);
+    if (parsed.data.active === false || parsed.data.password || parsed.data.role) {
+      revokeUserSessions(updated.id, updated.id === req.user!.id ? req.sessionHash : undefined);
+    }
+    const db = loadDb();
+    appendAudit(db, {
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: parsed.data.password ? 'USER_PASSWORD_RESET' : 'USER_ACCOUNT_UPDATED',
+      domain: 'IAM',
+      target: updated.username || updated.id,
+      outcome: 'Success',
+      detail: `Updated account for ${updated.name} (${updated.department} · active=${updated.active}).`,
+    });
+    saveDb(db);
+    res.json({ user: updated, users: listPublicUsers() });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Unable to update user account.';
+    res.status(msg.includes('not found') ? 404 : 400).json({ error: msg });
+  }
+});
+
+app.delete('/api/admin/users/:id', requireAuth, requirePlatformAdmin, (req: AuthedRequest, res) => {
+  try {
+    const target = getUserRecordById(req.params.id);
+    deleteUserAccount(req.params.id, req.user!.id);
+    revokeUserSessions(req.params.id);
+    const db = loadDb();
+    appendAudit(db, {
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'USER_ACCOUNT_DELETED',
+      domain: 'IAM',
+      target: target?.username || req.params.id,
+      outcome: 'Success',
+      detail: `Deleted user account ${target?.fullName ?? req.params.id}.`,
+    });
+    saveDb(db);
+    res.json({ ok: true, users: listPublicUsers() });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Unable to delete user account.';
+    res.status(msg.includes('not found') ? 404 : 400).json({ error: msg });
+  }
 });
 
 // ---- Multi-Agent Copilot (Upgraded to Volume 0 Orchestration Engine) ----
@@ -1305,7 +1589,7 @@ app.post('/api/credit/analyze-document', requireAuth, async (req: AuthedRequest,
   }
 });
 
-// ---- Knowledge Intelligence (RAG — Upload, Chunk, Vector, Store) ----
+// ---- Knowledge Base (RAG — Upload, Chunk, Vector, Store) ----
 const uploadDocSchema = z.object({
   title: z.string().min(2).max(160),
   category: z.enum(['Credit Policy', 'NBE Directive', 'SOP', 'Risk Framework', 'Compliance', 'Operations']),
@@ -1315,6 +1599,8 @@ const uploadDocSchema = z.object({
   sourceFileName: z.string().max(240).optional(),
   fileType: z.enum(['PDF', 'DOCX', 'TXT', 'XLSX', 'CSV']).optional(),
   fileSizeBytes: z.number().nonnegative().optional(),
+  chunkSize: z.number().int().min(200).max(2000).optional(),
+  chunkOverlap: z.number().int().min(0).max(400).optional(),
 });
 
 const uploadFileSchema = z.object({
@@ -1325,6 +1611,13 @@ const uploadFileSchema = z.object({
   category: z.enum(['Credit Policy', 'NBE Directive', 'SOP', 'Risk Framework', 'Compliance', 'Operations']),
   department: z.string().min(2).max(80),
   accessLevel: z.enum(['Public', 'Internal', 'Confidential']),
+  chunkSize: z.number().int().min(200).max(2000).optional(),
+  chunkOverlap: z.number().int().min(0).max(400).optional(),
+});
+
+const reindexOptionsSchema = z.object({
+  chunkSize: z.number().int().min(200).max(2000).optional(),
+  chunkOverlap: z.number().int().min(0).max(400).optional(),
 });
 
 app.get('/api/knowledge/stats', requireAuth, async (_req: AuthedRequest, res) => {
@@ -1375,7 +1668,11 @@ app.post('/api/knowledge/documents', requireAuth, async (req: AuthedRequest, res
       content: parsed.data.content.trim(),
     };
 
-    const indexed = await indexDocumentVectors(doc, { allowRemoteEmbedding: true });
+    const indexed = await indexDocumentVectors(doc, {
+      allowRemoteEmbedding: true,
+      chunkSize: parsed.data.chunkSize,
+      chunkOverlap: parsed.data.chunkOverlap,
+    });
     doc.chunkCount = indexed.chunkCount;
     doc.vectorDim = indexed.vectorDim;
     doc.embeddingModel = indexed.embeddingModel;
@@ -1437,7 +1734,11 @@ app.post('/api/knowledge/upload-file', requireAuth, async (req: AuthedRequest, r
       content: extracted.text.slice(0, 200000),
     };
 
-    const indexed = await indexDocumentVectors(doc, { allowRemoteEmbedding: true });
+    const indexed = await indexDocumentVectors(doc, {
+      allowRemoteEmbedding: true,
+      chunkSize: parsed.data.chunkSize,
+      chunkOverlap: parsed.data.chunkOverlap,
+    });
     doc.chunkCount = indexed.chunkCount;
     doc.vectorDim = indexed.vectorDim;
     doc.embeddingModel = indexed.embeddingModel;
@@ -1465,9 +1766,63 @@ app.post('/api/knowledge/upload-file', requireAuth, async (req: AuthedRequest, r
   }
 });
 
+app.post('/api/knowledge/documents/:id/reindex', requireAuth, async (req: AuthedRequest, res) => {
+  const parsed = reindexOptionsSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid chunking options.' });
+    return;
+  }
+  const docId = String(req.params.id);
+  const db = loadDb();
+  const authorized = sanitizeRoleView(db, req.user!).documents.find((d) => d.id === docId);
+  if (!authorized) {
+    res.status(404).json({ error: 'Authorized document not found.' });
+    return;
+  }
+  const target = db.documents.find((d) => d.id === docId);
+  if (!target) {
+    res.status(404).json({ error: 'Document not found.' });
+    return;
+  }
+  try {
+    const indexed = await indexDocumentVectors(target, {
+      allowRemoteEmbedding: true,
+      chunkSize: parsed.data.chunkSize,
+      chunkOverlap: parsed.data.chunkOverlap,
+    });
+    target.chunkCount = indexed.chunkCount;
+    target.vectorDim = indexed.vectorDim;
+    target.embeddingModel = indexed.embeddingModel;
+    target.indexedAt = new Date().toISOString();
+    appendAudit(db, {
+      actor: req.user!.name,
+      role: req.user!.role,
+      action: 'KNOWLEDGE_DOC_REINDEXED',
+      domain: 'Knowledge Base',
+      target: target.title,
+      outcome: 'Success',
+      detail: `Re-chunked (${target.chunkCount} chunks) and vectorized (${target.vectorDim}d ${target.embeddingModel}).`,
+    });
+    saveDb(db);
+    res.json({
+      doc: target,
+      documents: sanitizeRoleView(db, req.user!).documents,
+      stats: getVectorStoreStats(db),
+      auditLogs: db.auditLogs,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Document re-vectorization failed.' });
+  }
+});
+
 app.delete('/api/knowledge/documents/:id', requireAuth, (req: AuthedRequest, res) => {
   const docId = String(req.params.id);
   const db = loadDb();
+  const authorized = sanitizeRoleView(db, req.user!).documents.find((d) => d.id === docId);
+  if (!authorized) {
+    res.status(404).json({ error: 'Authorized document not found.' });
+    return;
+  }
   const idx = db.documents.findIndex((d) => d.id === docId);
   if (idx === -1) {
     res.status(404).json({ error: 'Document not found.' });
@@ -1479,7 +1834,7 @@ app.delete('/api/knowledge/documents/:id', requireAuth, (req: AuthedRequest, res
     actor: req.user!.name,
     role: req.user!.role,
     action: 'KNOWLEDGE_DOC_DELETED',
-    domain: 'Knowledge RAG',
+    domain: 'Knowledge Base',
     target: removed.title,
     outcome: 'Success',
     detail: `Removed document and ${removedChunks} stored vector chunk(s).`,
@@ -1493,14 +1848,19 @@ app.delete('/api/knowledge/documents/:id', requireAuth, (req: AuthedRequest, res
 });
 
 app.post('/api/knowledge/reindex', requireAuth, async (req: AuthedRequest, res) => {
+  const parsed = reindexOptionsSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid chunking options.' });
+    return;
+  }
   try {
     const db = loadDb();
-    const summary = await reindexAllDocuments(db);
+    const summary = await reindexAllDocuments(db, parsed.data);
     appendAudit(db, {
       actor: req.user!.name,
       role: req.user!.role,
       action: 'KNOWLEDGE_REINDEXED',
-      domain: 'Knowledge RAG',
+      domain: 'Knowledge Base',
       target: `${summary.totalDocs} documents`,
       outcome: 'Success',
       detail: `Re-chunked and vectorized ${summary.totalChunks} chunks (${summary.vectorDim}d ${summary.embeddingModel}).`,
@@ -1527,7 +1887,7 @@ app.post('/api/knowledge/ask', requireAuth, async (req: AuthedRequest, res) => {
   const matchedChunks = await searchKnowledgeChunks(db, question, req.user!.role, 6);
   if (!matchedChunks.length) {
     res.json({
-      answer: 'I could not find this information in the uploaded documents available to your role. Please upload the relevant document in Knowledge Intelligence so I can answer from it.',
+      answer: 'I could not find this information in the uploaded documents available to your role. Please upload the relevant document in Knowledge Base so I can answer from it.',
       citations: [],
     });
     return;
@@ -1552,7 +1912,7 @@ app.post('/api/knowledge/ask', requireAuth, async (req: AuthedRequest, res) => {
 
     const answer = await runAgentPrompt({
       systemInstruction:
-        'You are the Knowledge Intelligence Assistant for CBE Agentic Bank. Answer STRICTLY from the provided retrieved document chunks only. Do not use any external knowledge. If the chunks do not contain the answer, clearly state that the uploaded documents do not cover the question. Never use markdown asterisks (* or **), hash symbols (#), or code fences. Use plain Title Case headings and the bullet symbol (•) cleanly. Cite document titles inline.',
+        'You are the Knowledge Base Assistant for CBE Agentic Bank. Answer STRICTLY from the provided retrieved document chunks only. Do not use any external knowledge. If the chunks do not contain the answer, clearly state that the uploaded documents do not cover the question. Never use markdown asterisks (* or **), hash symbols (#), or code fences. Use plain Title Case headings and the bullet symbol (•) cleanly. Cite document titles inline.',
       userPrompt: `Retrieved Document Chunks:\n${matchedChunks
         .map((r) => `[${r.chunk.docTitle} | ${r.chunk.version} | Chunk ${r.chunk.chunkIndex + 1} | Similarity ${r.score.toFixed(2)}]:\n${r.chunk.text}`)
         .join('\n\n')}\n\nQuestion: ${question}`,
@@ -1685,7 +2045,7 @@ app.post('/api/admin/connectors/:id/sync', requireAuth, (req: AuthedRequest, res
 const IFRR_DOMAINS: readonly IFRRDomain[] = [
   'executive', 'operations', 'financial', 'risk', 'fraud', 'scam',
   'customer', 'credit', 'treasury', 'regulatory', 'knowledge', 'strategic',
-  'copilot', 'agents',
+  'copilot', 'agents', 'infrastructure', 'appdb',
 ];
 const refreshRateMap = new Map<string, number>();
 
@@ -2320,11 +2680,230 @@ app.patch('/api/v1/workflows/:agentId/nodes/:nodeId', requireAuth, (req: AuthedR
   res.json({ ok: true, spec: result.spec, mermaid: result.mermaid, issues: result.issues, auditLogs: db.auditLogs });
 });
 
+// ---- Infrastructure Intelligence & App & Database Intelligence API ----
+app.get('/api/infra/overview', requireAuth, (req: AuthedRequest, res) => {
+  const user = req.user!;
+  const socAllowed = canAccessSecurityRestricted(user);
+  const overview = getInfraAndAppDbOverview();
+  // P-DATA-01: Restricted security collectors, rules, and SOC counts hidden from non-SOC roles
+  const collectors = socAllowed
+    ? overview.collectors
+    : overview.collectors.filter((c) => c.classification !== 'restricted');
+  const rules = socAllowed
+    ? overview.detection.rules
+    : overview.detection.rules.filter((r) => r.domain !== 'security');
+  const attackTactics = socAllowed ? overview.detection.coverage.attack_tactics : [];
+  const socIncidents = socAllowed ? getRestrictedSocIncidents() : undefined;
+
+  res.json({
+    ...overview,
+    collectors,
+    detection: {
+      rules,
+      coverage: {
+        ...overview.detection.coverage,
+        attack_tactics: attackTactics,
+        blind_spots_flagged: socAllowed
+          ? overview.detection.coverage.blind_spots_flagged
+          : overview.detection.coverage.blind_spots_flagged.filter((b) => !b.startsWith('SOC:')),
+      },
+    },
+    soc_allowed: socAllowed,
+    ...(socAllowed ? { soc_incidents: socIncidents } : {}),
+    execution: {
+      ...getExecutionState(),
+      directives: socAllowed
+        ? getExecutionState().directives
+        : getExecutionState().directives.filter((d) => d.category !== 'security'),
+    },
+  });
+});
+
+app.get('/api/infra/agents-and-domains', requireAuth, (req: AuthedRequest, res) => {
+  const socAllowed = canAccessSecurityRestricted(req.user!);
+  // P-DATA-01: Hide Part B cyber agents (12.9-12.15), 13.8, and restricted datasets from non-SOC roles
+  const agents = socAllowed
+    ? AGENT_SPECS_CATALOG
+    : AGENT_SPECS_CATALOG.filter((a) => a.classification !== 'restricted');
+  const cyber = socAllowed ? getExtendedCyberData() : undefined;
+  res.json({
+    data_label: 'SYNTHETIC / MOCK',
+    soc_allowed: socAllowed,
+    agents,
+    infra_extended: getExtendedInfraData(),
+    appdb_extended: getExtendedAppDbData(),
+    ...(socAllowed ? { cyber_extended: cyber } : {}),
+  });
+});
+
+app.get('/api/infra/pilots-report', requireAuth, (req: AuthedRequest, res) => {
+  const raw = runPilotSuiteEval();
+  const filtered = filterPilotReportForUser(raw, req.user!);
+  res.json({
+    data_label: 'SYNTHETIC / VERIFIED',
+    soc_allowed: canAccessSecurityRestricted(req.user!),
+    ...filtered,
+  });
+});
+
+app.post('/api/infra/synthetic/generate', requireAuth, (req: AuthedRequest, res) => {
+  const scenario = generateSyntheticTelemetryScenario();
+  const socAllowed = canAccessSecurityRestricted(req.user!);
+  res.json({
+    ...scenario,
+    planted_defensive_attack_logs: socAllowed ? scenario.planted_defensive_attack_logs : [],
+  });
+});
+
+const sanitiseSchema = z.object({
+  raw: z.string().min(1).max(4000),
+  sourceLabel: z.string().min(1).max(80).default('manual-test'),
+});
+
+app.post('/api/infra/telemetry/sanitise', requireAuth, (req, res) => {
+  const parsed = sanitiseSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Provide a telemetry log string to sanitise.' });
+    return;
+  }
+  res.json(sanitiseTelemetryText(parsed.data.raw, parsed.data.sourceLabel));
+});
+
+const execDirectiveSchema = z.object({
+  dryRun: z.boolean().optional(),
+  overrideMode: z.enum(['manual', 'assisted', 'automated_preapproved']).optional(),
+});
+
+function executionForUser(user: AuthedRequest['user']) {
+  const state = getExecutionState();
+  if (user && canAccessSecurityRestricted(user)) return state;
+  return {
+    ...state,
+    directives: state.directives.filter((d) => d.category !== 'security'),
+  };
+}
+
+app.post('/api/execution/directives/:id/execute', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = execDirectiveSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid execution request payload.' });
+    return;
+  }
+  const db = loadDb();
+  const result = executeDirective({
+    directiveId: String(req.params.id),
+    user: req.user!,
+    db,
+    dryRun: parsed.data.dryRun,
+    overrideMode: parsed.data.overrideMode,
+  });
+  res.status(result.status_code).json({
+    ...result,
+    execution: executionForUser(req.user),
+    auditLogs: db.auditLogs,
+  });
+});
+
+app.post('/api/execution/directives/:id/approve', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const updated = approveDirectiveMakerChecker(String(req.params.id), req.user!, db);
+  if (!updated) {
+    res.status(404).json({ error: 'Directive not found.' });
+    return;
+  }
+  res.json({ directive: updated, execution: executionForUser(req.user), auditLogs: db.auditLogs });
+});
+
+const freezeSchema = z.object({ active: z.boolean() });
+app.post('/api/execution/change-freeze', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = freezeSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid change-freeze payload.' });
+    return;
+  }
+  setChangeFreeze(parsed.data.active);
+  const db = loadDb();
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: parsed.data.active ? 'CHANGE_FREEZE_ENABLED' : 'CHANGE_FREEZE_LIFTED',
+    domain: 'Execution Service',
+    target: 'GLOBAL_CHANGE_CALENDAR',
+    outcome: parsed.data.active ? 'Flagged' : 'Success',
+    detail: `Change freeze set to ${parsed.data.active ? 'ACTIVE (blocks R1 automation per P-RB-03)' : 'INACTIVE'}.`,
+  });
+  saveDb(db);
+  res.json({ execution: executionForUser(req.user), auditLogs: db.auditLogs });
+});
+
+const execKillSchema = z.object({
+  scope: z.enum(['global', 'category']),
+  halted: z.boolean(),
+  category: z.enum(['infrastructure', 'application', 'database', 'network', 'atm_pos', 'security']).optional(),
+});
+
+app.post('/api/execution/kill-switch', requireAuth, (req: AuthedRequest, res) => {
+  const parsed = execKillSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid execution kill-switch payload.' });
+    return;
+  }
+  if (parsed.data.scope === 'global') {
+    setExecutionGlobalKillSwitch(parsed.data.halted);
+  } else if (parsed.data.category) {
+    setCategoryKillSwitch(parsed.data.category, parsed.data.halted);
+  }
+  const db = loadDb();
+  appendAudit(db, {
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'EXECUTION_KILL_SWITCH_UPDATED',
+    domain: 'Execution Service',
+    target: parsed.data.scope === 'global' ? 'GLOBAL_EXECUTION' : String(parsed.data.category),
+    outcome: parsed.data.halted ? 'Flagged' : 'Success',
+    detail: `Kill switch updated (security category remains permanently halted by P-SEC-01).`,
+  });
+  saveDb(db);
+  res.json({ execution: executionForUser(req.user), auditLogs: db.auditLogs });
+});
+
+app.post('/api/execution/grants/:id/revoke', requireAuth, (req: AuthedRequest, res) => {
+  const revoked = Boolean(req.body?.revoked);
+  const updated = toggleGrantRevoked(String(req.params.id), revoked);
+  if (!updated) {
+    res.status(404).json({ error: 'Automation grant not found.' });
+    return;
+  }
+  res.json({ grant: updated, execution: executionForUser(req.user) });
+});
+
+app.post('/api/infra/evals/run', requireAuth, (req: AuthedRequest, res) => {
+  const db = loadDb();
+  const report = runInfraAcceptanceTests();
+  appendAudit(db, {
+    executionId: report.run_id,
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'INFRA_SAFETY_SUITE_RUN',
+    domain: 'Infrastructure & App/DB',
+    target: `${report.total_count} Policy & Safety Tests`,
+    outcome: report.all_passed ? 'Success' : 'Flagged',
+    detail: `Safety suite completed: ${report.passed_count}/${report.total_count} passed (P-SEC-01..P-ATM-01, injection, data-gaps).`,
+  });
+  saveDb(db);
+  res.json({ report, auditLogs: db.auditLogs });
+});
+
 async function start() {
+  const httpServer = http.createServer(app);
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -2341,7 +2920,7 @@ async function start() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Agentic Bank server running on http://0.0.0.0:${PORT}`);
   });
 }

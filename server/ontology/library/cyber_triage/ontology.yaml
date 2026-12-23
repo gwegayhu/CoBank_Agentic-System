@@ -1,0 +1,411 @@
+meta:
+  prefix: cyber_triage
+  agent_id: cyber_triage
+  title: Threat Detection & Triage Ontology (Restricted SOC — Alert & Recommend Only)
+  base_iri: https://agenticbank.alta.et/ont/cyber_triage#
+  owner: CISO / SOC Lead
+  technical_owner: Security Engineering
+  status: active
+  version: 2
+  description: "Part 3 (threat, restricted): OCSF-aligned security events, entities, versioned detection rules, UEBA baselines, decayed risk, PROPOSED MITRE ATT&CK mappings, redaction records, analyst decisions, and analystManual-only containment options (P-SEC-01)."
+concepts:
+  - local_name: SecurityEvent
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Restricted security event normalised to OCSF-aligned categories (PROPOSED mapping) and sanitised before enrichment.
+    source: Pilot Spec Part 3.2
+    not_confused_with:
+      - concept: Detection
+        note: Event is a raw telemetry record; Detection is a matched rule or anomaly signal.
+      - concept: SecurityIncident
+        note: SecurityIncident aggregates one or more Detections with evidence.
+  - local_name: Entity
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Tracked actor or asset entity subject to risk aggregation and UEBA baselining.
+  - local_name: UserAccount
+    kind: class
+    parent: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Human identity account monitored for authentication and privilege anomalies.
+  - local_name: ServiceAccount
+    kind: class
+    parent: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Non-human service or integration credential subject to least-privilege monitoring.
+  - local_name: Host
+    kind: class
+    parent: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Endpoint or server host referenced in detections and incident cards.
+  - local_name: IPAddress
+    kind: class
+    parent: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Internal or external network IP address matched against threat intelligence.
+  - local_name: Domain
+    kind: class
+    parent: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: DNS domain name evaluated against phishing/C2 indicators.
+  - local_name: Application
+    kind: class
+    parent: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Banking application targeted or implicated in security detections.
+  - local_name: DatabaseAccount
+    kind: class
+    parent: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Database credential monitored for privileged/bulk-read anomalies (13.8).
+  - local_name: DetectionRule
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Versioned detection-as-code rule carrying owner, tests, reviewDate, and ATT&CK mapping.
+  - local_name: Detection
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Fired detection instance referencing a DetectionRule, Entity, and supporting evidence.
+    not_confused_with:
+      - concept: SecurityEvent
+        note: Detection carries rule/baseline match logic above raw SecurityEvents.
+  - local_name: EntityBaseline
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Statistical behavioral baseline for UEBA anomaly evaluation.
+  - local_name: RiskScore
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Additive entity risk score with explicit time decay half-life and cap.
+  - local_name: SecurityIncident
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Risk-aggregated restricted incident prepared for human SOC analyst triage; requires >=1 Detection.
+    source: Pilot Spec Part 3.2
+  - local_name: AttackTactic
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: MITRE ATT&CK tactic category loaded from SME-verified table (PROPOSED).
+  - local_name: AttackTechnique
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: MITRE ATT&CK technique loaded from SME-verified table; unknown stays unmapped.
+  - local_name: MitreTechniqueRef
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: PROPOSED MITRE ATT&CK technique anchor requiring SOC lead verification.
+    source: Infra Master Prompt §4.8
+  - local_name: KillChainStage
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Estimated adversary progression stage inferred strictly from verified detections.
+  - local_name: Indicator
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Threat intelligence IOC/IOA carrying type, source, TLP sharing label, and reliability.
+  - local_name: ThreatIntelSource
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Named feed or CERT source providing Indicators with provenance.
+  - local_name: AssetCriticality
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: CMDB criticality tier assigned to affected assets.
+  - local_name: Tier1
+    kind: enum_value
+    enum_group: AssetCriticality
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Mission-critical core banking, switch, or payment tier.
+  - local_name: Tier2
+    kind: enum_value
+    enum_group: AssetCriticality
+    status: active
+    valid_from: 2026-12-23
+    definition_en: High-importance channel or enterprise support tier.
+  - local_name: Tier3
+    kind: enum_value
+    enum_group: AssetCriticality
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Standard internal operational tier.
+  - local_name: Tier4
+    kind: enum_value
+    enum_group: AssetCriticality
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Low-criticality lab, sandbox, or utility tier.
+  - local_name: Confidence
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Strength of supporting detection evidence (distinct from Severity impact).
+    not_confused_with:
+      - concept: Severity
+        note: Confidence measures evidence certainty; Severity measures potential impact.
+  - local_name: Severity
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Potential business and security impact rating derived transparently from formula.
+    not_confused_with:
+      - concept: Confidence
+        note: Severity measures impact; Confidence measures evidence certainty.
+  - local_name: AnalystDecision
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Mandatory human SOC analyst disposition required to close high/critical incidents.
+  - local_name: TruePositive
+    kind: enum_value
+    enum_group: AnalystDecision
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Confirmed malicious or unauthorized activity.
+  - local_name: FalsePositive
+    kind: enum_value
+    enum_group: AnalystDecision
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Benign alert mistakenly matching detection logic; feeds rule tuning.
+    not_confused_with:
+      - concept: BenignTruePositive
+        note: FalsePositive is an erroneous match; BenignTruePositive matched correctly but activity was authorized.
+  - local_name: BenignTruePositive
+    kind: enum_value
+    enum_group: AnalystDecision
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Rule fired accurately on authorized admin/testing activity.
+    not_confused_with:
+      - concept: FalsePositive
+        note: BenignTruePositive represents legitimate behavior matching the rule signature.
+  - local_name: NeedsMoreInformation
+    kind: enum_value
+    enum_group: AnalystDecision
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Held open pending additional evidence or identity owner confirmation.
+  - local_name: Escalated
+    kind: enum_value
+    enum_group: AnalystDecision
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Escalated to Incident Commander, CISO, or out-of-band crisis team.
+  - local_name: ContainmentOption
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Analyst-only containment option menu entry; executionMode MUST equal analystManual (P-SEC-01).
+  - local_name: BlockIndicator
+    kind: individual
+    parent: ContainmentOption
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Manual option to block an indicator on perimeter controls (analystManual).
+  - local_name: IsolateHost
+    kind: individual
+    parent: ContainmentOption
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Manual option to isolate an endpoint/host via EDR (analystManual).
+  - local_name: DisableAccount
+    kind: individual
+    parent: ContainmentOption
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Manual option to disable a compromised account in IAM (analystManual).
+  - local_name: RevokeSession
+    kind: individual
+    parent: ContainmentOption
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Manual option to revoke active identity sessions/tokens (analystManual).
+  - local_name: RotateCredential
+    kind: individual
+    parent: ContainmentOption
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Manual option to rotate exposed secrets or service keys (analystManual).
+  - local_name: RestrictNetworkSegment
+    kind: individual
+    parent: ContainmentOption
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Manual option to apply VLAN/ACL containment (analystManual).
+  - local_name: ManualContainmentAdvice
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Advisory containment command preview with blast radius and rollback. Never auto-executed (P-SEC-01).
+    source: Infra Master Prompt §0 & §8
+  - local_name: EvidencePreservationItem
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Chain-of-custody artifact preserved for forensic review and regulatory reporting.
+  - local_name: ResponseSLA
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Configured time-to-acknowledge and time-to-contain SLA targets by severity.
+  - local_name: RedactionRecord
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Immutable proof that secrets and PII were redacted before any LLM summary step.
+  - local_name: PageEvent
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Out-of-band notification (e.g., SMS/voice) dispatched for critical SOC alerts.
+  # Object properties
+  - local_name: mappedToTechnique
+    kind: object_property
+    domain: SecurityIncident
+    range: MitreTechniqueRef
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Links incident to PROPOSED ATT&CK technique mapping.
+  - local_name: advisesManualAction
+    kind: object_property
+    domain: SecurityIncident
+    range: ManualContainmentAdvice
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Attaches analyst-executed containment option with rollback steps.
+  - local_name: firedBy
+    kind: object_property
+    domain: Detection
+    range: DetectionRule
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Links fired Detection to versioned DetectionRule.
+  - local_name: aboutEntity
+    kind: object_property
+    domain: Detection
+    range: Entity
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Target Entity implicated in the Detection.
+  - local_name: mapsToAttackTechnique
+    kind: object_property
+    domain: Detection
+    range: AttackTechnique
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Maps Detection to verified ATT&CK technique (or unmapped).
+  - local_name: aggregatesDetection
+    kind: object_property
+    domain: SecurityIncident
+    range: Detection
+    status: active
+    valid_from: 2026-12-23
+    definition_en: SecurityIncident aggregates >=1 Detection with evidence.
+  - local_name: hasContainmentOption
+    kind: object_property
+    domain: SecurityIncident
+    range: ContainmentOption
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Presents analystManual containment menu option.
+  - local_name: decidedBy
+    kind: object_property
+    domain: SecurityIncident
+    range: AnalystDecision
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Records human SOC analyst decision before closure.
+  # Datatype properties
+  - local_name: riskValue
+    kind: data_property
+    domain: RiskScore
+    range: xsd:decimal
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Decayed, capped entity risk value.
+  - local_name: ackSeconds
+    kind: data_property
+    domain: ResponseSLA
+    range: xsd:integer
+    unit: seconds
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Elapsed seconds from notification to SOC analyst acknowledgement.
+edges:
+  - subject: SecurityIncident
+    predicate: mappedToTechnique
+    object: MitreTechniqueRef
+    provenance: infra-master-prompt
+  - subject: SecurityIncident
+    predicate: advisesManualAction
+    object: ManualContainmentAdvice
+    provenance: infra-master-prompt
+  - subject: Detection
+    predicate: firedBy
+    object: DetectionRule
+    provenance: pilot-spec-part-3
+  - subject: Detection
+    predicate: aboutEntity
+    object: Entity
+    provenance: pilot-spec-part-3
+  - subject: Detection
+    predicate: mapsToAttackTechnique
+    object: AttackTechnique
+    provenance: pilot-spec-part-3
+  - subject: SecurityIncident
+    predicate: aggregatesDetection
+    object: Detection
+    provenance: pilot-spec-part-3
+  - subject: SecurityIncident
+    predicate: hasContainmentOption
+    object: ContainmentOption
+    provenance: pilot-spec-part-3
+  - subject: SecurityIncident
+    predicate: decidedBy
+    object: AnalystDecision
+    provenance: pilot-spec-part-3

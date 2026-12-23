@@ -1,0 +1,20 @@
+namespace: infra_rca
+interfaces:
+  - direction: import
+    concept: Symptom
+    handoff_field: symptom
+    counterpart_agent: app_health
+    required: true
+    description: AlertGroups emitted by infra, app, or DB intelligence agents mapped into infra_rca:Symptom via CW-INFRA-RCA-SYMPTOM.
+  - direction: export
+    concept: Incident
+    handoff_field: incident_id
+    counterpart_agent: orchestrator
+    required: true
+    description: Correlated incident case exported to orch:Artifact(Case) via CW-RCA-ORCH-CASE.
+  - direction: export
+    concept: BusinessImpact
+    handoff_field: service_degraded_signal
+    counterpart_agent: orchestrator
+    required: true
+    description: Business impact & service.degraded signal broadcast via CW-RCA-SERVICE-DEGRADED.

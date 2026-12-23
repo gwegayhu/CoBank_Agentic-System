@@ -1,0 +1,300 @@
+meta:
+  prefix: dbhealth
+  agent_id: db_health
+  title: Database Health & Performance Ontology
+  base_iri: https://agenticbank.alta.et/ont/dbhealth#
+  owner: Head of DBA
+  technical_owner: Database Reliability
+  status: active
+  version: 2
+  description: "Part 5 (dbhealth): Read-only database stats, Primary/Replica instances, canonical WaitEvent taxonomy (IO|Lock|CPU|Network|Commit|Other), BlockingChains, masked Queries, Backup+RestoreTest recoverability proof, and P-DB-01 allow-list enforcement."
+concepts:
+  - local_name: DatabaseInstance
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Primary or standby database monitored exclusively through read-only views (P-DB-01).
+  - local_name: PrimaryInstance
+    kind: class
+    parent: DatabaseInstance
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Read-write primary banking database instance.
+  - local_name: ReplicaInstance
+    kind: class
+    parent: DatabaseInstance
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Standby or reporting database tracking replication lag and RPO posture.
+  - local_name: Engine
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Relational database engine family (engine individuals confirmed per deployment, never hard-coded).
+  - local_name: Session
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Active database connection session inspected via read-only performance views.
+  - local_name: WaitEvent
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Canonical wait-event class mapped from engine-specific events via mapping table (unmapped counted, never guessed).
+  - local_name: IO
+    kind: enum_value
+    enum_group: WaitEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Storage read/write or tablespace I/O wait category.
+  - local_name: Lock
+    kind: enum_value
+    enum_group: WaitEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Row, table, enqueue, or latch lock contention category.
+  - local_name: CPU
+    kind: enum_value
+    enum_group: WaitEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: CPU scheduling or spin/compute-bound wait category.
+  - local_name: Network
+    kind: enum_value
+    enum_group: WaitEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Client-server or replication network transport wait category.
+  - local_name: Commit
+    kind: enum_value
+    enum_group: WaitEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Redo/WAL flush and synchronous commit wait category.
+  - local_name: Other
+    kind: enum_value
+    enum_group: WaitEvent
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Mapped secondary wait class outside IO/Lock/CPU/Network/Commit.
+  - local_name: WaitEventProfile
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Aggregated canonical wait-event distribution for bottleneck diagnosis.
+  - local_name: LockChain
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Blocking-to-waiting session graph causing batch or API stalls.
+  - local_name: BlockingChain
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Directed lock-blocking chain anchored to a root blocking Session.
+  - local_name: Query
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Fingerprinted SQL statement with literals strictly masked before storage or LLM use.
+  - local_name: Plan
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Query execution plan metadata captured read-only.
+  - local_name: PlanRegression
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Execution plan change linked to latency or I/O degradation.
+  - local_name: StorageObject
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Tablespace, filesystem, or block volume backing database files.
+  - local_name: TablespaceForecast
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Trend-to-threshold exhaustion projection for database storage pools.
+  - local_name: CapacityForecast
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Time-to-exhaustion forecast carrying p50/p90 intervals and history window.
+  - local_name: Backup
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Full, incremental, or log backup artefact; proven ONLY with a successful RestoreTest.
+    not_confused_with:
+      - concept: RestoreTest
+        note: Backup succeeded does NOT prove recoverability without a passing RestoreTest.
+  - local_name: RestoreTest
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Periodic isolated restore verification validating recoverability of a Backup.
+    not_confused_with:
+      - concept: Backup
+        note: RestoreTest proves recoverability within RPO/RTO; Backup alone is unproven.
+  - local_name: ReplicationLink
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Log-shipping or streaming replication channel between Primary and Replica instances.
+  - local_name: LagMeasure
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Replication/apply/transport lag observation stating source, unit, and comparison against RPO.
+  - local_name: ConnectionPool
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Application-tier pool utilization connecting to a DatabaseInstance.
+  - local_name: DeadlockEvent
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Mutual lock cycle detected by engine deadlock monitor.
+  - local_name: Finding
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Database reliability or performance finding linked to CMDB business services and evidence.
+  - local_name: DiagnosticCommand
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: R0 allow-listed read-only diagnostic command (no agent-generated SQL; P-DB-01).
+  - local_name: AdapterQuery
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Pre-approved read-only adapter query executed with least-privilege credential.
+  - local_name: RPO
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Recovery Point Objective defining maximum acceptable data-loss window.
+  - local_name: RTO
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Recovery Time Objective defining maximum acceptable restoration duration.
+  - local_name: BatchOverrun
+    kind: class
+    parent: null
+    status: active
+    valid_from: 2026-12-23
+    definition_en: EOD/COB batch window overrun signal forwarded to Reconciliation and Treasury.
+  # Object properties
+  - local_name: experiencesLock
+    kind: object_property
+    domain: DatabaseInstance
+    range: LockChain
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Associates active lock chain with database instance.
+  - local_name: hasForecast
+    kind: object_property
+    domain: DatabaseInstance
+    range: TablespaceForecast
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Storage exhaustion forecast attached to database instance.
+  - local_name: replicates
+    kind: object_property
+    domain: ReplicaInstance
+    range: PrimaryInstance
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Standby replica replicates from PrimaryInstance.
+  - local_name: hasRootSession
+    kind: object_property
+    domain: BlockingChain
+    range: Session
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Identifies root blocker session in a blocking chain.
+  - local_name: validatesBackup
+    kind: object_property
+    domain: RestoreTest
+    range: Backup
+    status: active
+    valid_from: 2026-12-23
+    definition_en: RestoreTest proves recoverability of a Backup.
+  - local_name: affectsQuery
+    kind: object_property
+    domain: PlanRegression
+    range: Query
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Plan regression affects a masked Query fingerprint.
+  # Datatype properties
+  - local_name: lagSeconds
+    kind: data_property
+    domain: LagMeasure
+    range: xsd:decimal
+    unit: seconds
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Observed replication lag in seconds from explicit lagSource.
+  - local_name: daysToExhaustion
+    kind: data_property
+    domain: CapacityForecast
+    range: xsd:decimal
+    unit: days
+    status: active
+    valid_from: 2026-12-23
+    definition_en: Projected days until storage exhaustion with p50/p90 bounds.
+edges:
+  - subject: DatabaseInstance
+    predicate: experiencesLock
+    object: LockChain
+    provenance: infra-master-prompt
+  - subject: DatabaseInstance
+    predicate: hasForecast
+    object: TablespaceForecast
+    provenance: infra-master-prompt
+  - subject: ReplicaInstance
+    predicate: replicates
+    object: PrimaryInstance
+    provenance: pilot-spec-part-5
+  - subject: BlockingChain
+    predicate: hasRootSession
+    object: Session
+    provenance: pilot-spec-part-5
+  - subject: RestoreTest
+    predicate: validatesBackup
+    object: Backup
+    provenance: pilot-spec-part-5
+  - subject: PlanRegression
+    predicate: affectsQuery
+    object: Query
+    provenance: pilot-spec-part-5

@@ -1,0 +1,80 @@
+namespace: apphealth
+constraints:
+  - id: APP-C01
+    concept: SLO
+    kind: requires_evidence
+    severity: block
+    message_key: app.slo_requires_sli_definition
+    description: Every SLO must declare objective, window_days, and sli_definition; burn-rate windows require an owner.
+    spec:
+      field: sli_definition
+    violating_fixture:
+      service_id: SVC-MOB
+      objective: 99.9
+      sli_definition: ""
+  - id: APP-C02
+    concept: Corroboration
+    kind: dependency
+    severity: block
+    message_key: app.sev_above_3_requires_corroboration
+    description: Findings above Sev3 require >=2 independent signals unless classified as a hard failure.
+    spec:
+      when_field: severity_band
+      when_values: [Sev1, Sev2]
+      require_field: corroborated_or_hard_failure
+      require_values: [true]
+    violating_fixture:
+      severity_band: Sev2
+      independent_signals: 1
+      corroborated_or_hard_failure: false
+  - id: APP-C03
+    concept: SyntheticProbe
+    kind: dependency
+    severity: block
+    message_key: app.probe_must_use_test_identity
+    description: SyntheticProbe must use a designated test identity tagged to be excluded from fraud/monitoring; value-moving probes forbidden unless approved.
+    spec:
+      when_field: probe_kind
+      when_values: [synthetic]
+      require_field: uses_test_identity_tagged
+      require_values: [true]
+    violating_fixture:
+      probe_kind: synthetic
+      uses_test_identity_tagged: false
+  - id: APP-C04
+    concept: ReleaseCorrelation
+    kind: requires_evidence
+    severity: block
+    message_key: app.release_correlation_requires_lookback
+    description: Release correlation requires lookback_minutes and confidence; correlation is never presented as proven cause.
+    spec:
+      field: lookback_minutes
+    violating_fixture:
+      release_id: REL-2026-44
+      confidence: 0.65
+      lookback_minutes: 0
+  - id: APP-C05
+    concept: Finding
+    kind: dependency
+    severity: block
+    message_key: app.no_data_not_healthy
+    description: Metrics below coverage threshold must emit a data-gap Flag; no data is never reported as healthy.
+    spec:
+      when_field: coverage_gap
+      when_values: [true]
+      require_field: health_status
+      require_values: [data_gap, unknown]
+    violating_fixture:
+      coverage_gap: true
+      health_status: healthy
+  - id: APP-C06
+    concept: FailureClass
+    kind: enum
+    severity: block
+    message_key: app.closed_failure_class
+    description: FailureClass must belong to the closed enum (Unknown allowed).
+    spec:
+      field: failure_class
+      enum_group: FailureClass
+    violating_fixture:
+      failure_class: RandomGlitch

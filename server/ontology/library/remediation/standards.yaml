@@ -1,0 +1,29 @@
+namespace: remediation
+standards:
+  - concept: ChangeFreezeCalendar
+    standard: ITIL
+    ref_id: ITIL-4-ChangeEnablement
+    standard_version: "4.0"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ITIL change/release blackout and CAB control anchor.
+  - concept: GuidanceStep
+    standard: NIST-800-61
+    ref_id: NIST-IR-Phases
+    standard_version: "PROPOSED"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED NIST incident-handling phases for manual security guidance content.
+  - concept: Approval
+    standard: ISO27001
+    ref_id: ISO27001-A.8.32
+    standard_version: "2022"
+    match_type: relatedMatch
+    verification: proposed
+    verified_by: null
+    verified_on: null
+    note: PROPOSED ISO 27001 change-management maker-checker reference.

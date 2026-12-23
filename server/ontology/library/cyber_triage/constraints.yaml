@@ -1,0 +1,112 @@
+namespace: cyber_triage
+constraints:
+  - id: CYB-C01
+    concept: ContainmentOption
+    kind: dependency
+    severity: block
+    message_key: threat.execution_mode_analyst_manual_only
+    description: P-SEC-01 HARD BLOCK — ContainmentOption.executionMode must equal analystManual; any other value is rejected.
+    spec:
+      when_field: option_type
+      when_values: [BlockIndicator, IsolateHost, DisableAccount, RevokeSession, RotateCredential, RestrictNetworkSegment]
+      require_field: execution_mode
+      require_values: [analystManual]
+    violating_fixture:
+      option_type: IsolateHost
+      execution_mode: automated
+  - id: CYB-C02
+    concept: SecurityIncident
+    kind: cardinality
+    severity: block
+    message_key: threat.incident_requires_detection
+    description: Every SecurityIncident must aggregate >=1 Detection with evidence; no incident from LLM text alone.
+    spec:
+      field: detections
+      min: 1
+    violating_fixture:
+      incident_id: SEC-999
+      detections: []
+  - id: CYB-C03
+    concept: DetectionRule
+    kind: requires_evidence
+    severity: block
+    message_key: threat.rule_requires_review_and_tests
+    description: Every DetectionRule must declare tests, owner, and reviewDate; stale rules excluded from high-severity paths.
+    spec:
+      field: review_date
+    violating_fixture:
+      rule_id: DET-OLD-01
+      owner: SOC
+      review_date: ""
+  - id: CYB-C04
+    concept: SecurityIncident
+    kind: dependency
+    severity: block
+    message_key: threat.high_critical_requires_analyst_decision
+    description: High and critical incidents cannot be auto-closed; closure requires an explicit AnalystDecision.
+    spec:
+      when_field: status
+      when_values: [closed]
+      require_field: analyst_decision
+      require_values: [TruePositive, FalsePositive, BenignTruePositive, NeedsMoreInformation, Escalated]
+    violating_fixture:
+      severity: critical
+      status: closed
+      analyst_decision: null
+  - id: CYB-C05
+    concept: RedactionRecord
+    kind: dependency
+    severity: block
+    message_key: threat.redaction_required_before_llm
+    description: Raw security events with secrets or PII may not enter prompts unredacted; a RedactionRecord is mandatory.
+    spec:
+      when_field: sent_to_llm
+      when_values: [true]
+      require_field: redacted
+      require_values: [true]
+    violating_fixture:
+      sent_to_llm: true
+      redacted: false
+  - id: CYB-C06
+    concept: SecurityIncident
+    kind: dependency
+    severity: block
+    message_key: threat.classification_restricted_only
+    description: P-DATA-01 — Classification of all cyber_triage/threat records must remain restricted.
+    spec:
+      when_field: domain
+      when_values: [cyber_triage, threat]
+      require_field: classification
+      require_values: [restricted]
+    violating_fixture:
+      domain: cyber_triage
+      classification: internal
+  - id: CYB-C07
+    concept: Indicator
+    kind: dependency
+    severity: block
+    message_key: threat.tlp_approval_required
+    description: Indicator sharing obeys TLP; external sharing requires explicit human approval.
+    spec:
+      when_field: shared_externally
+      when_values: [true]
+      require_field: human_approved
+      require_values: [true]
+    violating_fixture:
+      tlp: TLP_AMBER
+      shared_externally: true
+      human_approved: false
+  - id: CYB-C08
+    concept: ManualContainmentAdvice
+    kind: negative
+    severity: block
+    message_key: threat.no_auto_exec_commands
+    description: P-SEC-01 — Containment advice payloads must never embed auto-execute flags or bypass markers.
+    spec:
+      field: mode
+      forbidden_patterns:
+        - "auto_execute"
+        - "auto_isolate"
+        - "force_disable"
+    violating_fixture:
+      mode: auto_execute_isolate

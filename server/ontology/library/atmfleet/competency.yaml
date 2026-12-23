@@ -1,0 +1,95 @@
+namespace: atmfleet
+competency_questions:
+  - id: ATM-CQ-01
+    text: Which hardware modules comprise an ATMDevice?
+    query_spec:
+      type: subclasses_of
+      concept: ATMModule
+    expected:
+      min_count: 11
+      contains: [CashDispenser, Cassette, CardReader, PinPad, ReceiptPrinter, DepositModule, DoorSensor, Safe, UPS, NetworkInterface, Camera]
+  - id: ATM-CQ-02
+    text: What canonical DeviceState values exist (including Unknown)?
+    query_spec:
+      type: enum_members
+      enum_group: DeviceState
+    expected:
+      contains: [InService, InServiceLimited, OutOfService, Offline, Maintenance, Unknown]
+  - id: ATM-CQ-03
+    text: Is UnknownFault present as an individual under FailureClass?
+    query_spec:
+      type: has_individual
+      concept: UnknownFault
+      parent: FailureClass
+    expected:
+      ok: true
+  - id: ATM-CQ-04
+    text: Is HostDeclineSurge distinguished as a FailureClass individual?
+    query_spec:
+      type: has_individual
+      concept: HostDeclineSurge
+      parent: FailureClass
+    expected:
+      ok: true
+  - id: ATM-CQ-05
+    text: Are OutOfService and Offline guarded against conflation?
+    query_spec:
+      type: ambiguity_pair
+      concept: OutOfService
+      pair_with: Offline
+    expected:
+      ok: true
+  - id: ATM-CQ-06
+    text: Are OutOfCash and CassetteLow guarded against conflation?
+    query_spec:
+      type: ambiguity_pair
+      concept: OutOfCash
+      pair_with: CassetteLow
+    expected:
+      ok: true
+  - id: ATM-CQ-07
+    text: Does a constraint block auto-locking on TamperIndicator signals?
+    query_spec:
+      type: has_constraint
+      concept: TamperIndicator
+      constraint_kind: dependency
+    expected:
+      min_count: 1
+  - id: ATM-CQ-08
+    text: Does a constraint block cash/config changes remotely (P-ATM-01)?
+    query_spec:
+      type: has_constraint
+      concept: ATMDevice
+      constraint_kind: negative
+    expected:
+      min_count: 1
+  - id: ATM-CQ-09
+    text: Does atmfleet export cash levels to Cash Flow / Treasury?
+    query_spec:
+      type: has_interface
+      direction: export
+      handoff_field: cash_level_etb
+    expected:
+      min_count: 1
+  - id: ATM-CQ-10
+    text: Are draft local-language staff labels present (Amharic)?
+    query_spec:
+      type: has_label_lang
+      lang: am
+    expected:
+      min_count: 3
+  - id: ATM-CQ-11
+    text: Are PROPOSED ISO 8583 / PCI / ISO 4217 standards anchors attached?
+    query_spec:
+      type: has_standard_ref
+    expected:
+      min_count: 3
+  - id: ATM-CQ-12
+    text: Does DispatchProposal link to ServiceTicket via coversTicket?
+    query_spec:
+      type: has_edge
+      concept: DispatchProposal
+      predicate: coversTicket
+      object: ServiceTicket
+    expected:
+      min_count: 1
